@@ -498,6 +498,19 @@ export function App() {
     );
   };
 
+  const handleImportBackup = (restoredState: AppState) => {
+    setState(restoredState);
+    pushToasts([
+      {
+        id: createLocalId('toast'),
+        kind: 'info',
+        title: 'Respaldo restaurado',
+        subtitle: `Datos de ${restoredState.profile.name || 'tu perfil'} cargados.`,
+        createdAt: Date.now(),
+      },
+    ]);
+  };
+
   const handleResetApp = () => {
     window.localStorage.clear();
     setState(createInitialAppState(todayStr));
@@ -652,6 +665,7 @@ export function App() {
               apiMode={apiMode}
               pinRequired={pinRequired}
               onSaveProfile={handleSaveProfile}
+              onImportBackup={handleImportBackup}
               onResetApp={handleResetApp}
             />
           )}

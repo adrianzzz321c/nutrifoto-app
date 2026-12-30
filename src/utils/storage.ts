@@ -110,3 +110,75 @@ export function exportAppBackupJson(state: AppState): string {
     2
   );
 }
+
+export function getBackupFilename(
+  profileName: string,
+  dateStr: string = getLocalDateString()
+): string {
+  const slug = (profileName || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const safeName = slug || 'usuario';
+  return `nutrifoto-respaldo-${safeName}-${dateStr}.json`;
+}
+
+export function parseAppBackupJson(rawText: string): AppState {
+  const INVALID_MSG = 'El archivo seleccionado no es un respaldo válido de NutriFotoApp.';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new Error(INVALID_MSG);
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error(INVALID_MSG);
+  }
+
+  const envelope = parsed as Record<string, unknown>;
+  const candidate =
+    envelope.app === 'NutriFotoApp' && envelope.state && typeof envelope.state === 'object'
+      ? (envelope.state as Partial<AppState>)
+      : (parsed as Partial<AppState>);
+
+  if (
+    !candidate.profile ||
+    typeof candidate.profile !== 'object' ||
+    typeof candidate.profile.weightKg !== 'number' ||
+    !Number.isFinite(candidate.profile.weightKg) ||
+    !candidate.days ||
+    typeof candidate.days !== 'object' ||
+    Array.isArray(candidate.days)
+  ) {
+    throw new Error(INVALID_MSG);
+  }
+
+  const todayStr = getLocalDateString();
+  const base = createInitialAppState(todayStr);
+
+  return {
+    ...base,
+    ...candidate,
+    version: STATE_VERSION,
+    profile: {
+      ...base.profile,
+      ...candidate.profile,
+      name: typeof candidate.profile.name === 'string' ? candidate.profile.name : '',
+    },
+    days: candidate.days,
+    streak: candidate.streak ? { ...base.streak, ...candidate.streak } : base.streak,
+    unlockedBadges: Array.isArray(candidate.unlockedBadges) ? candidate.unlockedBadges : [],
+    totalXp:
+      typeof candidate.totalXp === 'number' && Number.isFinite(candidate.totalXp)
+        ? Math.max(0, candidate.totalXp)
+        : 0,
+    customGlassMl:
+      typeof candidate.customGlassMl === 'number' && candidate.customGlassMl >= 50
+        ? Math.round(candidate.customGlassMl)
+        : 300,
+    lastBackupAt: Date.now(),
+  };
+}

@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { Download, Lock, RotateCcw, Smartphone, UserCheck } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Download, Lock, RotateCcw, Smartphone, Upload, UserCheck } from 'lucide-react';
 import { getStoredAccessPin, setStoredAccessPin } from '../services/api';
 import type { AppState, UserProfile } from '../types';
-import { exportAppBackupJson } from '../utils/storage';
+import {
+  exportAppBackupJson,
+  getBackupFilename,
+  parseAppBackupJson,
+} from '../utils/storage';
 import { ProfileForm } from './ProfileForm';
 
 interface ProfileViewProps {
@@ -10,6 +14,7 @@ interface ProfileViewProps {
   apiMode: 'gemini' | 'demo' | 'checking';
   pinRequired?: boolean;
   onSaveProfile: (profile: UserProfile) => void;
+  onImportBackup: (restoredState: AppState) => void;
   onResetApp: () => void;
 }
 
@@ -18,10 +23,13 @@ export function ProfileView({
   apiMode,
   pinRequired = false,
   onSaveProfile,
+  onImportBackup,
   onResetApp,
 }: ProfileViewProps) {
+  const restoreInputRef = useRef<HTMLInputElement>(null);
   const [accessPin, setAccessPin] = useState(() => getStoredAccessPin());
   const [pinSaved, setPinSaved] = useState(false);
+  const [backupError, setBackupError] = useState('');
 
   const handleSavePin = () => {
     setStoredAccessPin(accessPin);
@@ -30,14 +38,43 @@ export function ProfileView({
   };
 
   const handleDownloadBackup = () => {
+    setBackupError('');
     const json = exportAppBackupJson(state);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `nutrifoto-respaldo-${state.profile.onboardingDate}.json`;
+    link.download = getBackupFilename(state.profile.name);
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleRestoreFile = async (file?: File | null) => {
+    if (!file) return;
+    setBackupError('');
+    try {
+      const rawText = await file.text();
+      const restored = parseAppBackupJson(rawText);
+      const totalMeals = Object.values(restored.days).reduce(
+        (sum, d) => sum + (Array.isArray(d?.meals) ? d.meals.length : 0),
+        0
+      );
+      const ownerName = restored.profile.name || 'usuario';
+      const confirmed = window.confirm(
+        `¿Restaurar el respaldo de ${ownerName} (${totalMeals} comidas, ${restored.totalXp} XP, racha ${restored.streak.currentStreak}d)? Esto reemplazará los datos locales actuales de este teléfono.`
+      );
+      if (confirmed) {
+        onImportBackup(restored);
+      }
+    } catch (err) {
+      setBackupError(
+        err instanceof Error ? err.message : 'No se pudo leer el archivo de respaldo.'
+      );
+    } finally {
+      if (restoreInputRef.current) {
+        restoreInputRef.current.value = '';
+      }
+    }
   };
 
   return (
@@ -127,10 +164,34 @@ export function ProfileView({
 
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
         <h2 className="card-title">Datos y respaldo local</h2>
+        <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+          Cada teléfono guarda su propio perfil de forma privada y separada. El archivo descargado lleva el nombre de tu perfil para evitar confusiones.
+        </p>
+        <input
+          ref={restoreInputRef}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          aria-label="Restaurar archivo de respaldo JSON"
+          onChange={(e) => handleRestoreFile(e.target.files?.[0])}
+        />
         <button type="button" className="btn btn-secondary btn-block btn-sm" onClick={handleDownloadBackup}>
           <Download size={15} />
           Exportar respaldo JSON
         </button>
+        <button
+          type="button"
+          className="btn btn-secondary btn-block btn-sm"
+          onClick={() => restoreInputRef.current?.click()}
+        >
+          <Upload size={15} />
+          Restaurar respaldo JSON
+        </button>
+        {backupError && (
+          <p style={{ margin: 0, fontSize: '0.76rem', fontWeight: 700, color: '#B83B3B' }}>
+            {backupError}
+          </p>
+        )}
         <button
           type="button"
           className="btn btn-danger-soft btn-block btn-sm"
