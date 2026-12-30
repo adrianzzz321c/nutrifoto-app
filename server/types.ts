@@ -1,5 +1,7 @@
 export type GoalType = 'lose_fat' | 'maintain' | 'gain_muscle';
 
+export type AnalysisPrecision = 'fast' | 'detailed';
+
 export type AllowedMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
 
 export interface AnalyzeMealRequest {
@@ -8,6 +10,7 @@ export interface AnalyzeMealRequest {
   context?: string;
   goal?: GoalType;
   targetKcal?: number;
+  precision?: AnalysisPrecision;
 }
 
 export interface AnalyzedIngredient {

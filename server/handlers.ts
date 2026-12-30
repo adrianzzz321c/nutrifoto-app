@@ -127,6 +127,7 @@ export async function handleAnalyzeMealRequest(params: {
 
   const context =
     typeof body.context === 'string' ? body.context.trim().slice(0, 300) : undefined;
+  const precision = body.precision === 'detailed' ? 'detailed' : 'fast';
 
   const result = await analyzeMealImage(
     {
@@ -135,6 +136,7 @@ export async function handleAnalyzeMealRequest(params: {
       context,
       goal: body.goal,
       targetKcal: body.targetKcal,
+      precision,
     },
     candidateMime as AllowedMimeType,
     strippedBase64

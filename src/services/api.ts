@@ -1,4 +1,9 @@
-import type { ApiAnalyzeMealResponse, ApiHealthResponse, GoalType } from '../types';
+import type {
+  AnalysisPrecision,
+  ApiAnalyzeMealResponse,
+  ApiHealthResponse,
+  GoalType,
+} from '../types';
 
 const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '').replace(/\/$/, '');
 const ACCESS_PIN_STORAGE_KEY = 'nutrifoto_access_pin';
@@ -50,6 +55,7 @@ export async function analyzeMealViaApi(payload: {
   context?: string;
   goal: GoalType;
   targetKcal: number;
+  precision?: AnalysisPrecision;
 }): Promise<ApiAnalyzeMealResponse> {
   const storedPin = getStoredAccessPin();
   const headers: Record<string, string> = {

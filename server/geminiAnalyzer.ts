@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { analyzeInDemoMode } from './demoMeals.js';
 import type {
   AllowedMimeType,
+  AnalysisPrecision,
   AnalyzedIngredient,
   AnalyzeMealRequest,
   AnalyzeMealResponse,
@@ -20,16 +21,18 @@ export function getGeminiModel(): string {
   return (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
 }
 
-export function getThinkingLevel(
-  model: string = getGeminiModel()
-): 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' {
-  const raw = (process.env.GEMINI_THINKING_LEVEL || '').trim().toLowerCase();
-  const supportsMinimal = /flash-lite|3\.6-flash|3-flash/i.test(model);
-  if (raw === 'minimal') return supportsMinimal ? 'minimal' : 'low';
-  if (raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh') {
-    return raw;
+export function resolveModelConfig(precision: AnalysisPrecision = 'fast'): {
+  model: string;
+  thinkingLevel: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+} {
+  if (precision === 'detailed') {
+    const model =
+      (process.env.GEMINI_DETAILED_MODEL || 'gemini-3.6-flash').trim() || 'gemini-3.6-flash';
+    return { model, thinkingLevel: 'low' };
   }
-  return supportsMinimal ? 'minimal' : 'low';
+  const model =
+    (process.env.GEMINI_FAST_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
+  return { model, thinkingLevel: 'minimal' };
 }
 
 export function hasValidApiKey(): boolean {
@@ -96,7 +99,7 @@ export async function analyzeMealImage(
     request.goal === 'lose_fat' || request.goal === 'gain_muscle' || request.goal === 'maintain'
       ? request.goal
       : 'maintain';
-  const model = getGeminiModel();
+  const { model, thinkingLevel } = resolveModelConfig(request.precision);
 
   if (!hasValidApiKey()) {
     return analyzeInDemoMode({
@@ -130,7 +133,7 @@ export async function analyzeMealImage(
   const interaction = await ai.interactions.create({
     model,
     generation_config: {
-      thinking_level: getThinkingLevel(model),
+      thinking_level: thinkingLevel,
     },
     system_instruction:
       'Eres un nutricionista clínico y deportivo experto en cocina latinoamericana y boliviana. Responde exclusivamente con JSON válido siguiendo el esquema solicitado, en español claro y conciso. Asegúrate de que las calorías sean coherentes con los macros (aprox. 4*P + 4*C + 9*G).',

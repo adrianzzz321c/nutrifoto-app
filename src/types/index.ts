@@ -1,6 +1,7 @@
 export type Sex = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
 export type GoalType = 'lose_fat' | 'maintain' | 'gain_muscle';
+export type AnalysisPrecision = 'fast' | 'detailed';
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export type TabId = 'home' | 'history' | 'scan' | 'achievements' | 'profile';
 

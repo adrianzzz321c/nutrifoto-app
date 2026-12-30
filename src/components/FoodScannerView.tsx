@@ -27,6 +27,7 @@ import {
   setStoredAccessPin,
 } from '../services/api';
 import type {
+  AnalysisPrecision,
   DietTargets,
   EditableIngredient,
   GoalType,
@@ -73,6 +74,15 @@ export function FoodScannerView({
 
   const [slot, setSlot] = useState<MealSlot>(() => inferMealSlotByHour());
   const [context, setContext] = useState('');
+  const [precision, setPrecision] = useState<AnalysisPrecision>(() => {
+    try {
+      return window.localStorage.getItem('nutrifoto_scan_precision') === 'detailed'
+        ? 'detailed'
+        : 'fast';
+    } catch {
+      return 'fast';
+    }
+  });
   const [accessPin, setAccessPin] = useState(() => getStoredAccessPin());
   const [showPinInput, setShowPinInput] = useState(pinRequired);
   const [compressed, setCompressed] = useState<CompressedImageResult | null>(null);
@@ -100,6 +110,15 @@ export function FoodScannerView({
   const handlePinChange = (value: string) => {
     setAccessPin(value);
     setStoredAccessPin(value);
+  };
+
+  const handlePrecisionChange = (next: AnalysisPrecision) => {
+    setPrecision(next);
+    try {
+      window.localStorage.setItem('nutrifoto_scan_precision', next);
+    } catch {
+      // Ignore storage errors gracefully
+    }
   };
 
   const [showAddIngredient, setShowAddIngredient] = useState(false);
@@ -157,6 +176,7 @@ export function FoodScannerView({
         context: context.trim() || undefined,
         goal,
         targetKcal: targets.targetKcal,
+        precision,
       });
 
       setAnalysis({
@@ -401,6 +421,35 @@ export function FoodScannerView({
           </p>
         )}
 
+        <div className="field-group">
+          <span className="field-label">Modo de análisis IA</span>
+          <div className="segmented" role="radiogroup" aria-label="Modo de análisis IA">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={precision === 'fast'}
+              className={`segmented-btn ${precision === 'fast' ? 'active' : ''}`}
+              onClick={() => handlePrecisionChange('fast')}
+            >
+              ⚡ Rápido (~4 s)
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={precision === 'detailed'}
+              className={`segmented-btn ${precision === 'detailed' ? 'active' : ''}`}
+              onClick={() => handlePrecisionChange('detailed')}
+            >
+              🎯 Preciso (~15 s)
+            </button>
+          </div>
+          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+            {precision === 'fast'
+              ? 'Ideal para snacks, desayunos y comidas del día a día.'
+              : 'Mayor detalle en salsas, aceites y platos caseros complejos.'}
+          </span>
+        </div>
+
         <button
           type="button"
           className="btn btn-primary btn-block"
@@ -412,7 +461,9 @@ export function FoodScannerView({
               <Loader2 size={17} className="spin" />
               {isSlowWakeup
                 ? 'Analizando detalles del plato con Gemini...'
-                : 'Analizando ingredientes y macros...'}
+                : precision === 'detailed'
+                  ? 'Analizando al detalle (~15 s)...'
+                  : 'Analizando plato (~4 s)...'}
             </>
           ) : (
             <>

@@ -159,6 +159,26 @@ describe('Express API — /api/health y /api/analyze-meal', () => {
     expect(validPin.status).toBe(200);
     expect(validPin.body.mode).toBe('demo');
   });
+
+  it('selecciona gemini-3.5-flash-lite en fast y gemini-3.6-flash en detailed', async () => {
+    const app = createApp();
+
+    const fastRes = await request(app).post('/api/analyze-meal').send({
+      imageBase64: fakeBase64,
+      mimeType: 'image/jpeg',
+      precision: 'fast',
+    });
+    expect(fastRes.status).toBe(200);
+    expect(String(fastRes.body.modelUsed)).toContain('gemini-3.5-flash-lite');
+
+    const detailedRes = await request(app).post('/api/analyze-meal').send({
+      imageBase64: fakeBase64,
+      mimeType: 'image/jpeg',
+      precision: 'detailed',
+    });
+    expect(detailedRes.status).toBe(200);
+    expect(String(detailedRes.body.modelUsed)).toContain('gemini-3.6-flash');
+  });
 });
 
 describe('Vercel Serverless Functions — api/health y api/analyze-meal', () => {
@@ -233,11 +253,12 @@ describe('Vercel Serverless Functions — api/health y api/analyze-meal', () => 
       {
         method: 'POST',
         headers: { 'x-app-pin': '2468' },
-        body: { imageBase64: fakeBase64, mimeType: 'image/jpeg' },
+        body: { imageBase64: fakeBase64, mimeType: 'image/jpeg', precision: 'detailed' },
       },
       withPin.res
     );
     expect(withPin.getStatus()).toBe(200);
     expect(withPin.getBody().mode).toBe('demo');
+    expect(String(withPin.getBody().modelUsed)).toContain('gemini-3.6-flash');
   });
 });
