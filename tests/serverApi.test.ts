@@ -179,6 +179,19 @@ describe('Express API — /api/health y /api/analyze-meal', () => {
     expect(detailedRes.status).toBe(200);
     expect(String(detailedRes.body.modelUsed)).toContain('gemini-3.6-flash');
   });
+
+  it('reconoce corrección de queso criollo con perfil alto en proteína/grasa y bajo en carbos', async () => {
+    const app = createApp();
+    const res = await request(app).post('/api/analyze-meal').send({
+      imageBase64: fakeBase64,
+      mimeType: 'image/jpeg',
+      context: 'CORRECCIÓN DEL USUARIO (OBLIGATORIA): es queso criollo, no pan',
+      goal: 'gain_muscle',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.dishName.toLowerCase()).toContain('queso');
+    expect(res.body.ingredients[0].protein).toBeGreaterThan(res.body.ingredients[0].carbs);
+  });
 });
 
 describe('Vercel Serverless Functions — api/health y api/analyze-meal', () => {

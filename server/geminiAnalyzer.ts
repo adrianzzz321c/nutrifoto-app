@@ -32,7 +32,7 @@ export function resolveModelConfig(precision: AnalysisPrecision = 'fast'): {
   }
   const model =
     (process.env.GEMINI_FAST_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
-  return { model, thinkingLevel: 'minimal' };
+  return { model, thinkingLevel: 'low' };
 }
 
 export function hasValidApiKey(): boolean {
@@ -115,11 +115,12 @@ export async function analyzeMealImage(
       ? `Meta calórica diaria del usuario: ${Math.round(request.targetKcal)} kcal.`
       : '';
   const contextLine = request.context?.trim()
-    ? `Contexto adicional del usuario: "${request.context.trim()}".`
-    : 'El usuario no proporcionó contexto adicional.';
+    ? `Contexto o corrección del usuario (PRIORIDAD ABSOLUTA: si el usuario especifica qué alimento es, úsalo obligatoriamente y calcula los macros reales de ese alimento): "${request.context.trim()}".`
+    : 'El usuario no proporcionó contexto adicional. Si la apariencia es ambigua, indica una confianza realista (0.50–0.70).';
 
   const userPrompt = [
     'Analiza nutricionalmente esta fotografía de comida.',
+    'Antes de nombrar el plato, inspecciona cuidadosamente la textura superficial, el brillo/humedad, los poros u ojos, los bordes de corte y la presencia o ausencia de corteza horneada (por ejemplo, no confundas queso criollo/fresco/menonita —de superficie lisa/semihúmeda, pequeños ojos de cuajo, corte recto, rico en proteína y grasa y casi sin carbohidratos— con pan, queque o bizcocho —de miga esponjosa y corteza tostada—).',
     `Objetivo del usuario: ${normalizeGoalLabel(goal)}.`,
     targetLine,
     contextLine,
@@ -136,10 +137,10 @@ export async function analyzeMealImage(
       thinking_level: thinkingLevel,
     },
     system_instruction:
-      'Eres un nutricionista clínico y deportivo experto en cocina latinoamericana y boliviana. Responde exclusivamente con JSON válido siguiendo el esquema solicitado, en español claro y conciso. Asegúrate de que las calorías sean coherentes con los macros (aprox. 4*P + 4*C + 9*G).',
+      'Eres un nutricionista clínico y deportivo experto en cocina latinoamericana y boliviana. Identifica los alimentos con rigor visual (textura, humedad, poros, color, corteza) antes de estimar porciones. Cuando el usuario indique o corrija qué alimento es, obedece esa indicación con prioridad absoluta. Responde exclusivamente con JSON válido siguiendo el esquema solicitado, en español claro y conciso. Asegúrate de que las calorías sean coherentes con los macros (aprox. 4*P + 4*C + 9*G).',
     input: [
       { type: 'text', text: userPrompt },
-      { type: 'image', data: rawBase64, mime_type: normalizedMime },
+      { type: 'image', data: rawBase64, mime_type: normalizedMime, resolution: 'high' },
     ],
     response_format: {
       type: 'text',

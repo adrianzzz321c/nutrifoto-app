@@ -8,6 +8,7 @@ import {
   Loader2,
   Lock,
   Plus,
+  RefreshCw,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -88,7 +89,9 @@ export function FoodScannerView({
   const [compressed, setCompressed] = useState<CompressedImageResult | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [isSlowWakeup, setIsSlowWakeup] = useState(false);
+  const [correctionText, setCorrectionText] = useState('');
   const [error, setError] = useState('');
   const [analysis, setAnalysis] = useState<DraftAnalysis | null>(null);
 
@@ -133,7 +136,7 @@ export function FoodScannerView({
     setIsCompressing(true);
     setAnalysis(null);
     try {
-      const result = await compressImageFile(file, { maxEdge: 768, quality: 0.78 });
+      const result = await compressImageFile(file, { maxEdge: 1024, quality: 0.85 });
       setCompressed(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo procesar la foto.');
@@ -150,7 +153,7 @@ export function FoodScannerView({
       const resp = await fetch('/sample-plate.jpg');
       if (!resp.ok) throw new Error('No se encontró la foto de ejemplo.');
       const blob = await resp.blob();
-      const result = await compressImageFile(blob, { maxEdge: 768, quality: 0.78 });
+      const result = await compressImageFile(blob, { maxEdge: 1024, quality: 0.85 });
       setCompressed(result);
       if (!context.trim()) {
         setContext('pollo al horno sin piel con arroz y ensalada, comida casera boliviana');
@@ -162,18 +165,19 @@ export function FoodScannerView({
     }
   };
 
-  const handleAnalyze = async () => {
+  const runAnalysis = async (overrideContext?: string, isCorrection = false) => {
     if (!compressed) {
       setError('Primero toma o selecciona una fotografía de tu comida.');
       return;
     }
     setError('');
-    setIsAnalyzing(true);
+    if (isCorrection) setIsReanalyzing(true);
+    else setIsAnalyzing(true);
     try {
       const data = await analyzeMealViaApi({
         imageBase64: compressed.dataUrl,
         mimeType: compressed.mimeType,
-        context: context.trim() || undefined,
+        context: (overrideContext ?? context).trim() || undefined,
         goal,
         targetKcal: targets.targetKcal,
         precision,
@@ -188,14 +192,27 @@ export function FoodScannerView({
         overallConfidence: data.overallConfidence,
         ingredients: data.ingredients.map((item) => createEditableIngredient(item)),
       });
+      if (isCorrection) {
+        setCorrectionText('');
+      }
     } catch (err) {
       if (err instanceof ApiError && err.pinRequired) {
         setShowPinInput(true);
       }
       setError(err instanceof Error ? err.message : 'No se pudo analizar el plato.');
     } finally {
-      setIsAnalyzing(false);
+      if (isCorrection) setIsReanalyzing(false);
+      else setIsAnalyzing(false);
     }
+  };
+
+  const handleAnalyze = () => runAnalysis(undefined, false);
+
+  const handleCorrection = () => {
+    const clean = correctionText.trim();
+    if (!clean) return;
+    setContext(clean);
+    void runAnalysis(`CORRECCIÓN DEL USUARIO (OBLIGATORIA): ${clean}`, true);
   };
 
   const handleUpdateGrams = (id: string, grams: number) => {
@@ -506,6 +523,20 @@ export function FoodScannerView({
                 <span className="pill-metric mono" style={{ padding: '3px 8px', fontSize: '0.7rem' }}>
                   Confianza {Math.round(analysis.overallConfidence * 100)}%
                 </span>
+                {analysis.overallConfidence < 0.72 && (
+                  <span
+                    className="pill-metric"
+                    style={{
+                      padding: '3px 8px',
+                      fontSize: '0.7rem',
+                      background: 'var(--amber-soft)',
+                      borderColor: '#DEC192',
+                      color: '#6B4217',
+                    }}
+                  >
+                    Verifica el alimento
+                  </span>
+                )}
                 <span className="pill-metric" style={{ padding: '3px 8px', fontSize: '0.7rem', color: scoreColor }}>
                   Nota del Plato
                 </span>
@@ -516,6 +547,57 @@ export function FoodScannerView({
           <div className="micro-tip-box">
             <Lightbulb size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
             <span>{analysis.microTip}</span>
+          </div>
+
+          {/* 1-Tap AI Correction Bar */}
+          <div
+            style={{
+              background: 'var(--bg-inset)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '13px',
+              padding: '9px 10px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+            }}
+          >
+            <label
+              htmlFor="meal-correction-input"
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)' }}
+            >
+              ¿No es este alimento? Corregir y re-analizar
+            </label>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+              <input
+                id="meal-correction-input"
+                type="text"
+                className="input input-sm"
+                placeholder="Ej: es queso criollo, no pan"
+                maxLength={140}
+                value={correctionText}
+                onChange={(e) => setCorrectionText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && correctionText.trim() && !isReanalyzing) {
+                    e.preventDefault();
+                    handleCorrection();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleCorrection}
+                disabled={!correctionText.trim() || isReanalyzing}
+                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+              >
+                {isReanalyzing ? (
+                  <Loader2 size={14} className="spin" />
+                ) : (
+                  <RefreshCw size={14} />
+                )}
+                Corregir
+              </button>
+            </div>
           </div>
 
           {/* Live Totals Strip */}

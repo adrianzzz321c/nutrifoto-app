@@ -11,6 +11,20 @@ interface DemoMealProfile {
 
 const DEMO_PROFILES: DemoMealProfile[] = [
   {
+    keywords: ['queso', 'quesillo', 'criollo', 'menonita', 'cuñape'],
+    dishName: 'Queso criollo boliviano',
+    baseScoreByGoal: { lose_fat: 66, maintain: 76, gain_muscle: 80 },
+    microTipByGoal: {
+      lose_fat: 'Buen aporte de proteína y calcio; modera la porción por su densidad en grasas.',
+      maintain: 'Combina muy bien con pan integral, fruta o choclo cocido.',
+      gain_muscle: 'Proteína y calorías útiles; acompáñalo con carbohidrato complejo o verduras.',
+    },
+    overallConfidence: 0.88,
+    ingredients: [
+      { name: 'Queso criollo fresco', grams: 120, kcal: 336, protein: 22.8, carbs: 2.6, fat: 26.4, fiber: 0.0, confidence: 0.88 },
+    ],
+  },
+  {
     keywords: ['avena', 'desayuno', 'yogur', 'yogurt', 'fruta', 'platano', 'plátano', 'banana'],
     dishName: 'Bowl energético de avena, yogur griego y plátano',
     baseScoreByGoal: { lose_fat: 87, maintain: 91, gain_muscle: 93 },
