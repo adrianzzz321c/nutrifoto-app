@@ -11,8 +11,9 @@
     "dev:server": "tsx server/index.ts",
     "dev:client": "vite --host 0.0.0.0 --port 5173",
     "dev": "concurrently -k -n API,WEB \"npm.cmd run dev:server\" \"npm.cmd run dev:client\"",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "build": "tsc --noEmit && vite build && tsc -p tsconfig.server.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.api.json --noEmit",
+    "build:client": "tsc --noEmit && vite build",
+    "build": "npm run build:client && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "test:watch": "vitest"

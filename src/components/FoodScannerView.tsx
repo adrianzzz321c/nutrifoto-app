@@ -93,7 +93,7 @@ export function FoodScannerView({
     }
     const timer = window.setTimeout(() => {
       setIsSlowWakeup(true);
-    }, 4500);
+    }, 6000);
     return () => window.clearTimeout(timer);
   }, [isAnalyzing]);
 
@@ -114,7 +114,7 @@ export function FoodScannerView({
     setIsCompressing(true);
     setAnalysis(null);
     try {
-      const result = await compressImageFile(file, { maxEdge: 1024, quality: 0.82 });
+      const result = await compressImageFile(file, { maxEdge: 768, quality: 0.78 });
       setCompressed(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo procesar la foto.');
@@ -131,7 +131,7 @@ export function FoodScannerView({
       const resp = await fetch('/sample-plate.jpg');
       if (!resp.ok) throw new Error('No se encontró la foto de ejemplo.');
       const blob = await resp.blob();
-      const result = await compressImageFile(blob, { maxEdge: 1024, quality: 0.82 });
+      const result = await compressImageFile(blob, { maxEdge: 768, quality: 0.78 });
       setCompressed(result);
       if (!context.trim()) {
         setContext('pollo al horno sin piel con arroz y ensalada, comida casera boliviana');
@@ -411,7 +411,7 @@ export function FoodScannerView({
             <>
               <Loader2 size={17} className="spin" />
               {isSlowWakeup
-                ? 'Despertando servidor y analizando (~30 s)...'
+                ? 'Analizando detalles del plato con Gemini...'
                 : 'Analizando ingredientes y macros...'}
             </>
           ) : (

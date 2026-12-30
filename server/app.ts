@@ -3,22 +3,10 @@ import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  analyzeMealImage,
-  getGeminiModel,
-  hasValidApiKey,
-  stripBase64Prefix,
-} from './geminiAnalyzer.js';
-import type { AllowedMimeType, AnalyzeMealRequest, HealthResponse } from './types.js';
-
-const ALLOWED_MIMES = new Set<AllowedMimeType>(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_BASE64_LENGTH = 8_500_000; // ~6 MB decoded binary
-
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const RATE_LIMIT_MAX_REQUESTS = 25;
-
-function getConfiguredPin(): string {
-  return (process.env.APP_ACCESS_PIN || '').trim();
-}
+  createRateLimiter,
+  handleAnalyzeMealRequest,
+  handleHealthRequest,
+} from './handlers.js';
 
 export function createApp() {
   const app = express();
@@ -27,111 +15,23 @@ export function createApp() {
   app.use(cors());
   app.use(express.json({ limit: '10mb' }));
 
-  // Lightweight in-memory rate limiter for /api/analyze-meal
-  const requestLog = new Map<string, number[]>();
+  const isRateLimited = createRateLimiter();
 
-  function isRateLimited(ip: string): boolean {
-    const now = Date.now();
-    const cutoff = now - RATE_LIMIT_WINDOW_MS;
-
-    // Periodic pruning so memory stays bounded on long-lived free instances
-    if (requestLog.size > 200) {
-      for (const [key, timestamps] of requestLog.entries()) {
-        const fresh = timestamps.filter((t) => t > cutoff);
-        if (fresh.length === 0) requestLog.delete(key);
-        else requestLog.set(key, fresh);
-      }
-    }
-
-    const recent = (requestLog.get(ip) || []).filter((t) => t > cutoff);
-    if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
-      requestLog.set(ip, recent);
-      return true;
-    }
-    recent.push(now);
-    requestLog.set(ip, recent);
-    return false;
-  }
-
-  app.get('/api/health', (_req: Request, res: Response<HealthResponse>) => {
-    res.json({
-      status: 'ok',
-      mode: hasValidApiKey() ? 'gemini' : 'demo',
-      model: getGeminiModel(),
-      pinRequired: getConfiguredPin().length > 0,
-    });
+  app.get('/api/health', (_req: Request, res: Response) => {
+    const result = handleHealthRequest();
+    res.status(result.status).json(result.body);
   });
 
   app.post('/api/analyze-meal', async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const configuredPin = getConfiguredPin();
-      if (configuredPin.length > 0) {
-        const providedPin = (req.header('x-app-pin') || '').trim();
-        if (providedPin !== configuredPin) {
-          res.status(401).json({
-            error: 'PIN de acceso requerido o incorrecto. Ingrésalo para usar el escáner.',
-            pinRequired: true,
-          });
-          return;
-        }
-      }
-
       const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-      if (isRateLimited(clientIp)) {
-        res.status(429).json({
-          error: 'Demasiados escaneos seguidos. Espera unos minutos e intenta de nuevo.',
-        });
-        return;
-      }
-
-      const body = (req.body || {}) as Partial<AnalyzeMealRequest>;
-
-      if (typeof body.imageBase64 !== 'string' || body.imageBase64.trim().length < 32) {
-        res.status(400).json({
-          error: 'Imagen inválida o vacía. Envía una foto codificada en base64.',
-        });
-        return;
-      }
-
-      if (body.imageBase64.length > MAX_BASE64_LENGTH) {
-        res.status(400).json({
-          error: 'La imagen es demasiado grande. Comprímela antes de enviarla (máximo ~6 MB).',
-        });
-        return;
-      }
-
-      const { data: strippedBase64, detectedMime } = stripBase64Prefix(body.imageBase64);
-      if (strippedBase64.length < 32) {
-        res.status(400).json({
-          error: 'El contenido de la imagen está incompleto.',
-        });
-        return;
-      }
-
-      const candidateMime = (detectedMime || body.mimeType || 'image/jpeg').toLowerCase();
-      if (!ALLOWED_MIMES.has(candidateMime as AllowedMimeType)) {
-        res.status(400).json({
-          error: 'Formato de imagen no soportado. Usa JPEG, PNG o WebP.',
-        });
-        return;
-      }
-
-      const context =
-        typeof body.context === 'string' ? body.context.trim().slice(0, 300) : undefined;
-
-      const result = await analyzeMealImage(
-        {
-          imageBase64: strippedBase64,
-          mimeType: candidateMime,
-          context,
-          goal: body.goal,
-          targetKcal: body.targetKcal,
-        },
-        candidateMime as AllowedMimeType,
-        strippedBase64
-      );
-
-      res.json(result);
+      const result = await handleAnalyzeMealRequest({
+        body: req.body,
+        pinHeader: req.header('x-app-pin'),
+        clientIp,
+        isRateLimited,
+      });
+      res.status(result.status).json(result.body);
     } catch (error) {
       next(error);
     }

@@ -58,7 +58,8 @@ npm start
 
 ## Publicar online (24/7 con HTTPS para cualquier red)
 
-El proyecto incluye [`render.yaml`](render.yaml), protección opcional por PIN (`APP_ACCESS_PIN`), límite de peticiones y aviso de despertar automático para el plan gratis de **Render.com**. Sigue la guía paso a paso en [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md).
+- **Recomendado — Vercel (sin hibernación + respuesta rápida):** incluye [`vercel.json`](vercel.json), funciones Serverless en [`api/`](api) y `GEMINI_THINKING_LEVEL=low` para escaneos rápidos. Guía en [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+- **Alternativa — Render.com:** incluye [`render.yaml`](render.yaml), protección opcional por PIN (`APP_ACCESS_PIN`) y límite de peticiones. Guía en [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md).
 
 ## Instalar como app móvil (PWA)
 

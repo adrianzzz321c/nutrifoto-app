@@ -20,6 +20,14 @@ export function getGeminiModel(): string {
   return (process.env.GEMINI_MODEL || 'gemini-helium').trim() || 'gemini-helium';
 }
 
+export function getThinkingLevel(): 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' {
+  const raw = (process.env.GEMINI_THINKING_LEVEL || 'low').trim().toLowerCase();
+  if (raw === 'minimal' || raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh') {
+    return raw;
+  }
+  return 'low';
+}
+
 export function hasValidApiKey(): boolean {
   const raw = (process.env.GEMINI_API_KEY || '').trim();
   if (!raw) return false;
@@ -117,6 +125,9 @@ export async function analyzeMealImage(
 
   const interaction = await ai.interactions.create({
     model,
+    generation_config: {
+      thinking_level: getThinkingLevel(),
+    },
     system_instruction:
       'Eres un nutricionista clínico y deportivo experto en cocina latinoamericana y boliviana. Responde exclusivamente con JSON válido siguiendo el esquema solicitado, en español claro y conciso. Asegúrate de que las calorías sean coherentes con los macros (aprox. 4*P + 4*C + 9*G).',
     input: [

@@ -1,6 +1,43 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../server/app.js';
+import healthHandler from '../api/health.js';
+import analyzeMealHandler from '../api/analyze-meal.js';
+
+function createMockVercelRes() {
+  const headers: Record<string, string> = {};
+  let statusCode = 200;
+  let jsonBody: unknown;
+  let ended = false;
+
+  const res = {
+    setHeader(name: string, value: string) {
+      headers[name.toLowerCase()] = value;
+      return res;
+    },
+    status(code: number) {
+      statusCode = code;
+      return res;
+    },
+    json(body: unknown) {
+      jsonBody = body;
+      ended = true;
+      return res;
+    },
+    end() {
+      ended = true;
+      return res;
+    },
+  };
+
+  return {
+    res,
+    getStatus: () => statusCode,
+    getBody: () => jsonBody as Record<string, unknown>,
+    getHeaders: () => headers,
+    isEnded: () => ended,
+  };
+}
 
 describe('Express API — /api/health y /api/analyze-meal', () => {
   const originalKey = process.env.GEMINI_API_KEY;
@@ -121,5 +158,86 @@ describe('Express API — /api/health y /api/analyze-meal', () => {
       });
     expect(validPin.status).toBe(200);
     expect(validPin.body.mode).toBe('demo');
+  });
+});
+
+describe('Vercel Serverless Functions — api/health y api/analyze-meal', () => {
+  const originalKey = process.env.GEMINI_API_KEY;
+  const originalPin = process.env.APP_ACCESS_PIN;
+  const fakeBase64 = 'data:image/jpeg;base64,' + 'B'.repeat(120);
+
+  beforeEach(() => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.APP_ACCESS_PIN;
+  });
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
+    if (originalPin === undefined) delete process.env.APP_ACCESS_PIN;
+    else process.env.APP_ACCESS_PIN = originalPin;
+  });
+
+  it('GET api/health devuelve estado ok en modo demo sin PIN', () => {
+    const mock = createMockVercelRes();
+    healthHandler({ method: 'GET' }, mock.res);
+
+    expect(mock.getStatus()).toBe(200);
+    expect(mock.getBody().status).toBe('ok');
+    expect(mock.getBody().mode).toBe('demo');
+    expect(mock.getBody().pinRequired).toBe(false);
+  });
+
+  it('POST api/analyze-meal responde JSON estructurado y rechaza GET con 405', async () => {
+    const wrongMethod = createMockVercelRes();
+    await analyzeMealHandler({ method: 'GET' }, wrongMethod.res);
+    expect(wrongMethod.getStatus()).toBe(405);
+
+    const ok = createMockVercelRes();
+    await analyzeMealHandler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          imageBase64: fakeBase64,
+          mimeType: 'image/jpeg',
+          context: 'pollo al horno con arroz',
+          goal: 'lose_fat',
+        },
+      },
+      ok.res
+    );
+    expect(ok.getStatus()).toBe(200);
+    expect(ok.getBody().mode).toBe('demo');
+    expect(typeof ok.getBody().dishScore).toBe('number');
+    expect(typeof ok.getBody().microTip).toBe('string');
+    expect(Array.isArray(ok.getBody().ingredients)).toBe(true);
+  });
+
+  it('api/analyze-meal valida APP_ACCESS_PIN correctamente', async () => {
+    process.env.APP_ACCESS_PIN = '2468';
+
+    const noPin = createMockVercelRes();
+    await analyzeMealHandler(
+      {
+        method: 'POST',
+        headers: {},
+        body: { imageBase64: fakeBase64, mimeType: 'image/jpeg' },
+      },
+      noPin.res
+    );
+    expect(noPin.getStatus()).toBe(401);
+
+    const withPin = createMockVercelRes();
+    await analyzeMealHandler(
+      {
+        method: 'POST',
+        headers: { 'x-app-pin': '2468' },
+        body: { imageBase64: fakeBase64, mimeType: 'image/jpeg' },
+      },
+      withPin.res
+    );
+    expect(withPin.getStatus()).toBe(200);
+    expect(withPin.getBody().mode).toBe('demo');
   });
 });

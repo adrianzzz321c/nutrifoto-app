@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build:client",
+  "outputDirectory": "dist/client",
+  "functions": {
+    "api/analyze-meal.ts": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/|icons/|manifest\\.webmanifest|sw\\.js|sample-plate\\.jpg).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
