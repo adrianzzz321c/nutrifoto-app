@@ -499,13 +499,20 @@ export function App() {
   };
 
   const handleImportBackup = (restoredState: AppState) => {
-    setState(restoredState);
+    const normalized: AppState = {
+      ...restoredState,
+      profile: {
+        ...restoredState.profile,
+        onboardingCompleted: true,
+      },
+    };
+    setState(normalized);
     pushToasts([
       {
         id: createLocalId('toast'),
         kind: 'info',
         title: 'Respaldo restaurado',
-        subtitle: `Datos de ${restoredState.profile.name || 'tu perfil'} cargados.`,
+        subtitle: `Datos de ${normalized.profile.name || 'tu perfil'} cargados.`,
         createdAt: Date.now(),
       },
     ]);
@@ -727,6 +734,7 @@ export function App() {
           <OnboardingModal
             initialProfile={state.profile}
             onComplete={handleCompleteOnboarding}
+            onImportBackup={handleImportBackup}
           />
         )}
 
