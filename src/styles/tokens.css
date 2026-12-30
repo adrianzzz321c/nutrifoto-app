@@ -1,39 +1,39 @@
 :root {
-  /* Palette — Organic Botanical Studio */
-  --bg-desktop: #e9efe9;
-  --bg-canvas: #f5f7f4;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eef3ee;
-  --bg-inset: #f0f4f1;
+  /* Palette — Marrón & Crema Editorial Studio */
+  --bg-desktop: #e6d8c5;
+  --bg-canvas: #f2e8da;
+  --bg-surface: #fcf8f2;
+  --bg-subtle: #eae0d0;
+  --bg-inset: #efe5d6;
 
-  --border-subtle: #e0e8e1;
-  --border-strong: #c8d5ca;
+  --border-subtle: #dfd1be;
+  --border-strong: #c6b39a;
 
-  --text-primary: #14221a;
-  --text-secondary: #4c6256;
-  --text-muted: #6f8478;
+  --text-primary: #3b2418;
+  --text-secondary: #684b3b;
+  --text-muted: #8c6f5e;
 
   /* Primary & Accents */
-  --primary: #0f7b52;
-  --primary-hover: #0b6341;
-  --primary-soft: #e3f5ed;
-  --primary-ink: #084a31;
+  --primary: #3b2418;
+  --primary-hover: #2a1910;
+  --primary-soft: #e9dccb;
+  --primary-ink: #3b2418;
 
-  --water: #0284c7;
-  --water-dark: #0369a1;
-  --water-soft: #e0f2fe;
+  --water: #257ca3;
+  --water-dark: #1b5e7d;
+  --water-soft: #e3f0f5;
 
-  --amber: #d97706;
-  --amber-soft: #fef3c7;
+  --amber: #b86b1f;
+  --amber-soft: #f7e8d0;
 
-  --coral: #e11d48;
-  --coral-soft: #ffe4e6;
+  --coral: #b83b3b;
+  --coral-soft: #f9e3e1;
 
-  --violet: #7c3aed;
-  --violet-soft: #ede9fe;
+  --violet: #7d5379;
+  --violet-soft: #f1e8f0;
 
-  --teal: #0d9488;
-  --teal-soft: #ccfbf1;
+  --teal: #4e7a5b;
+  --teal-soft: #e6efe8;
 
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -45,10 +45,10 @@
   --radius-lg: 22px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 12px rgba(20, 34, 26, 0.045), 0 1px 2px rgba(20, 34, 26, 0.03);
-  --shadow-elevated: 0 10px 30px rgba(15, 34, 24, 0.1);
-  --shadow-nav: 0 -4px 24px rgba(15, 34, 24, 0.08);
-  --shadow-scan-btn: 0 8px 22px rgba(15, 123, 82, 0.36);
+  --shadow-card: 0 2px 12px rgba(59, 36, 24, 0.06), 0 1px 2px rgba(59, 36, 24, 0.04);
+  --shadow-elevated: 0 10px 30px rgba(59, 36, 24, 0.14);
+  --shadow-nav: 0 -4px 24px rgba(59, 36, 24, 0.09);
+  --shadow-scan-btn: 0 8px 22px rgba(59, 36, 24, 0.34);
 
   /* Layout */
   --app-max-width: 480px;

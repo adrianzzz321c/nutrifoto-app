@@ -12,7 +12,7 @@ export function DailyMissionsCard({ missions }: DailyMissionsCardProps) {
     <section className="card" aria-label="Mini-misiones diarias">
       <div className="card-header">
         <div className="card-title-row">
-          <div className="icon-chip" style={{ background: '#FEF3C7', color: '#D97706' }}>
+          <div className="icon-chip" style={{ background: '#F7E8D0', color: '#B86B1F' }}>
             <Target size={18} />
           </div>
           <div>
@@ -49,7 +49,7 @@ export function DailyMissionsCard({ missions }: DailyMissionsCardProps) {
                     className="progress-fill"
                     style={{
                       width: `${pct}%`,
-                      backgroundColor: mission.completed ? '#0F7B52' : '#D97706',
+                      backgroundColor: mission.completed ? '#3B2418' : '#B86B1F',
                     }}
                   />
                 </div>

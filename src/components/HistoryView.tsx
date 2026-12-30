@@ -144,19 +144,19 @@ export function HistoryView({
             <span className="total-chip-lbl">kcal</span>
           </div>
           <div className="total-chip">
-            <span className="total-chip-val mono" style={{ color: '#0F7B52' }}>{Math.round(macros.protein)}g</span>
+            <span className="total-chip-val mono" style={{ color: '#3B2418' }}>{Math.round(macros.protein)}g</span>
             <span className="total-chip-lbl">Prot</span>
           </div>
           <div className="total-chip">
-            <span className="total-chip-val mono" style={{ color: '#D97706' }}>{Math.round(macros.carbs)}g</span>
+            <span className="total-chip-val mono" style={{ color: '#B86B1F' }}>{Math.round(macros.carbs)}g</span>
             <span className="total-chip-lbl">Carb</span>
           </div>
           <div className="total-chip">
-            <span className="total-chip-val mono" style={{ color: '#7C3AED' }}>{Math.round(macros.fat)}g</span>
+            <span className="total-chip-val mono" style={{ color: '#7D5379' }}>{Math.round(macros.fat)}g</span>
             <span className="total-chip-lbl">Gras</span>
           </div>
           <div className="total-chip">
-            <span className="total-chip-val mono" style={{ color: '#0284C7' }}>{(waterMl / 1000).toFixed(1)}L</span>
+            <span className="total-chip-val mono" style={{ color: '#257CA3' }}>{(waterMl / 1000).toFixed(1)}L</span>
             <span className="total-chip-lbl">Agua</span>
           </div>
         </div>
@@ -174,11 +174,11 @@ export function HistoryView({
           }}
         >
           <span className="mono">
-            <Droplets size={12} style={{ verticalAlign: 'middle', color: '#0284C7' }} /> {waterMl} / {targets.waterTargetMl} ml
+            <Droplets size={12} style={{ verticalAlign: 'middle', color: '#257CA3' }} /> {waterMl} / {targets.waterTargetMl} ml
           </span>
           {day?.checkIn && (
             <span className="mono">
-              <Calendar size={12} style={{ verticalAlign: 'middle', color: '#E11D48' }} /> Peso: {day.checkIn.weightKg} kg · Energía {day.checkIn.energyLevel}/5
+              <Calendar size={12} style={{ verticalAlign: 'middle', color: '#B83B3B' }} /> Peso: {day.checkIn.weightKg} kg · Energía {day.checkIn.energyLevel}/5
             </span>
           )}
         </div>
@@ -187,7 +187,7 @@ export function HistoryView({
       {/* Meals grouped by slot */}
       {!day || day.meals.length === 0 ? (
         <div className="card empty-state">
-          <UtensilsCrossed size={28} color="#9FB2A6" />
+          <UtensilsCrossed size={28} color="#A8917F" />
           <p style={{ margin: 0, fontWeight: 700, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
             Sin comidas registradas en esta fecha
           </p>
@@ -209,7 +209,7 @@ export function HistoryView({
               {slotMeals.map((meal) => {
                 const isEditingThis = editingMeal?.id === meal.id;
                 const scoreColor =
-                  meal.dishScore >= 80 ? '#0F7B52' : meal.dishScore >= 60 ? '#D97706' : '#E11D48';
+                  meal.dishScore >= 80 ? '#4E7A5B' : meal.dishScore >= 60 ? '#B86B1F' : '#B83B3B';
 
                 return (
                   <article className="meal-history-card" key={meal.id}>
@@ -223,7 +223,7 @@ export function HistoryView({
                       ) : (
                         <div
                           className="meal-thumb"
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6F8478' }}
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8C6F5E' }}
                         >
                           <UtensilsCrossed size={20} />
                         </div>

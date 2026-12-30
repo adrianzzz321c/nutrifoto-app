@@ -45,8 +45,8 @@ export function computePetState(input: PetStateInput): PetState {
       mood: 'celebrating',
       badgeLabel: '¡Celebrando!',
       phrase: '¡Día épico! Hidratación al 100% y nutrición en punto. ¡Seguimos imparables!',
-      accentColor: '#D97706',
-      softBg: '#FEF3C7',
+      accentColor: '#9A6315',
+      softBg: '#F8EAD2',
       energyPercent: Math.max(92, energyPercent),
     };
   }
@@ -60,8 +60,8 @@ export function computePetState(input: PetStateInput): PetState {
         waterPct >= 100
           ? '¡Hidratado al 100% y cargado de proteínas! Qué energía tenemos hoy.'
           : '¡Esas proteínas se notan! Músculos activos y excelente saciedad.',
-      accentColor: '#0F7B52',
-      softBg: '#DCFCE7',
+      accentColor: '#3B2418',
+      softBg: '#EFE3D3',
       energyPercent: Math.max(68, energyPercent),
     };
   }
@@ -72,8 +72,8 @@ export function computePetState(input: PetStateInput): PetState {
       mood: 'hydrated',
       badgeLabel: 'Hidratado 100%',
       phrase: '¡Meta de agua lograda! Ahora sumemos un plato nutritivo para mi energía.',
-      accentColor: '#0284C7',
-      softBg: '#E0F2FE',
+      accentColor: '#1B5E7D',
+      softBg: '#E3F0F5',
       energyPercent: Math.max(60, energyPercent),
     };
   }
@@ -84,8 +84,8 @@ export function computePetState(input: PetStateInput): PetState {
       mood: 'thirsty',
       badgeLabel: 'Sediento',
       phrase: '¡Glup! Me falta agüita... toca +250 ml para recargar mi energía.',
-      accentColor: '#0369A1',
-      softBg: '#F0F9FF',
+      accentColor: '#1B5E7D',
+      softBg: '#EAF3F6',
       energyPercent: Math.max(15, energyPercent),
     };
   }
@@ -95,8 +95,8 @@ export function computePetState(input: PetStateInput): PetState {
     mood: 'happy',
     badgeLabel: 'Con buen ritmo',
     phrase: '¡Vas muy bien! Cada vaso de agua y comida real protege tu racha.',
-    accentColor: '#0F7B52',
-    softBg: '#ECFDF5',
+    accentColor: '#3B2418',
+    softBg: '#EFE3D3',
     energyPercent: Math.max(40, energyPercent),
   };
 }

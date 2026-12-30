@@ -278,12 +278,12 @@ export function FoodScannerView({
 
   const totals = analysis ? calculateMealTotals(analysis.ingredients) : null;
   const scoreColor = !analysis
-    ? '#0F7B52'
+    ? '#4E7A5B'
     : analysis.dishScore >= 80
-      ? '#0F7B52'
+      ? '#4E7A5B'
       : analysis.dishScore >= 60
-        ? '#D97706'
-        : '#E11D48';
+        ? '#B86B1F'
+        : '#B83B3B';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -335,7 +335,7 @@ export function FoodScannerView({
             className="capture-tile"
             onClick={() => cameraInputRef.current?.click()}
           >
-            <div className="icon-chip" style={{ background: '#E3F5ED', color: '#0F7B52' }}>
+            <div className="icon-chip" style={{ background: '#E9DCCB', color: '#3B2418' }}>
               <Camera size={19} />
             </div>
             Cámara trasera
@@ -346,7 +346,7 @@ export function FoodScannerView({
             className="capture-tile"
             onClick={() => galleryInputRef.current?.click()}
           >
-            <div className="icon-chip" style={{ background: '#E0F2FE', color: '#0284C7' }}>
+            <div className="icon-chip" style={{ background: '#E3F0F5', color: '#257CA3' }}>
               <ImageIcon size={19} />
             </div>
             Subir de galería
@@ -416,7 +416,7 @@ export function FoodScannerView({
         )}
 
         {error && (
-          <p style={{ margin: 0, fontSize: '0.78rem', fontWeight: 700, color: '#E11D48' }}>
+          <p style={{ margin: 0, fontSize: '0.78rem', fontWeight: 700, color: '#B83B3B' }}>
             {error}
           </p>
         )}
@@ -525,19 +525,19 @@ export function FoodScannerView({
               <span className="total-chip-lbl">kcal</span>
             </div>
             <div className="total-chip">
-              <span className="total-chip-val mono" style={{ color: '#0F7B52' }}>{totals.protein}g</span>
+              <span className="total-chip-val mono" style={{ color: '#3B2418' }}>{totals.protein}g</span>
               <span className="total-chip-lbl">Prot</span>
             </div>
             <div className="total-chip">
-              <span className="total-chip-val mono" style={{ color: '#D97706' }}>{totals.carbs}g</span>
+              <span className="total-chip-val mono" style={{ color: '#B86B1F' }}>{totals.carbs}g</span>
               <span className="total-chip-lbl">Carb</span>
             </div>
             <div className="total-chip">
-              <span className="total-chip-val mono" style={{ color: '#7C3AED' }}>{totals.fat}g</span>
+              <span className="total-chip-val mono" style={{ color: '#7D5379' }}>{totals.fat}g</span>
               <span className="total-chip-lbl">Gras</span>
             </div>
             <div className="total-chip">
-              <span className="total-chip-val mono" style={{ color: '#0D9488' }}>{totals.fiber}g</span>
+              <span className="total-chip-val mono" style={{ color: '#4E7A5B' }}>{totals.fiber}g</span>
               <span className="total-chip-lbl">Fibra</span>
             </div>
           </div>

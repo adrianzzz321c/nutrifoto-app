@@ -10,7 +10,7 @@ interface HydrationCardProps {
   onUndoWater: () => void;
 }
 
-const CONFETTI_COLORS = ['#0284C7', '#0F7B52', '#F59E0B', '#38BDF8', '#34D399', '#F43F5E'];
+const CONFETTI_COLORS = ['#257CA3', '#3B2418', '#C88A2E', '#6FB3CF', '#A66A38', '#4E7A5B'];
 
 export function HydrationCard({
   waterMl,
@@ -62,7 +62,7 @@ export function HydrationCard({
 
       <div className="card-header" style={{ marginBottom: '10px' }}>
         <div className="card-title-row">
-          <div className="icon-chip" style={{ background: '#E0F2FE', color: '#0284C7' }}>
+          <div className="icon-chip" style={{ background: '#E3F0F5', color: '#257CA3' }}>
             <Droplets size={18} />
           </div>
           <div>
@@ -73,8 +73,8 @@ export function HydrationCard({
         <span
           className="pill-metric mono"
           style={{
-            background: goalReached ? '#0284C7' : '#E0F2FE',
-            color: goalReached ? '#FFFFFF' : '#0369A1',
+            background: goalReached ? '#257CA3' : '#E3F0F5',
+            color: goalReached ? '#FCF8F2' : '#1B5E7D',
             borderColor: 'transparent',
           }}
         >
@@ -90,20 +90,20 @@ export function HydrationCard({
                 <path d="M26 24 H52 L58 34 V98 A9 9 0 0 1 49 107 H29 A9 9 0 0 1 20 98 V34 Z" />
               </clipPath>
               <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#38BDF8" />
-                <stop offset="100%" stopColor="#0284C7" />
+                <stop offset="0%" stopColor="#6FB3CF" />
+                <stop offset="100%" stopColor="#257CA3" />
               </linearGradient>
             </defs>
 
             {/* Bottle Cap */}
-            <rect x="27" y="8" width="24" height="12" rx="4" fill="#0369A1" />
-            <rect x="24" y="19" width="30" height="5" rx="2.5" fill="#0284C7" />
+            <rect x="27" y="8" width="24" height="12" rx="4" fill="#3B2418" />
+            <rect x="24" y="19" width="30" height="5" rx="2.5" fill="#5B3824" />
 
             {/* Bottle Interior Background */}
             <path
               d="M26 24 H52 L58 34 V98 A9 9 0 0 1 49 107 H29 A9 9 0 0 1 20 98 V34 Z"
-              fill="#F0F9FF"
-              stroke="#7DD3FC"
+              fill="#EFF6F8"
+              stroke="#7EB6CE"
               strokeWidth="2.5"
             />
 
@@ -125,7 +125,7 @@ export function HydrationCard({
                   <path
                     className="bottle-wave"
                     d="M0 4 Q7 0 14 4 T28 4 T42 4 T56 4 T70 4 T84 4 T98 4 V14 H0 Z"
-                    fill="#7DD3FC"
+                    fill="#95C8DC"
                     opacity="0.7"
                   />
                 </g>
@@ -139,9 +139,9 @@ export function HydrationCard({
             </g>
 
             {/* Measurement ticks */}
-            <line x1="22" y1="45" x2="29" y2="45" stroke="#0369A1" strokeWidth="1.5" opacity="0.45" />
-            <line x1="22" y1="65" x2="31" y2="65" stroke="#0369A1" strokeWidth="1.5" opacity="0.45" />
-            <line x1="22" y1="85" x2="29" y2="85" stroke="#0369A1" strokeWidth="1.5" opacity="0.45" />
+            <line x1="22" y1="45" x2="29" y2="45" stroke="#1B5E7D" strokeWidth="1.5" opacity="0.45" />
+            <line x1="22" y1="65" x2="31" y2="65" stroke="#1B5E7D" strokeWidth="1.5" opacity="0.45" />
+            <line x1="22" y1="85" x2="29" y2="85" stroke="#1B5E7D" strokeWidth="1.5" opacity="0.45" />
 
             {/* Glass Shine */}
             <rect x="27" y="38" width="4" height="54" rx="2" fill="#FFFFFF" opacity="0.42" />

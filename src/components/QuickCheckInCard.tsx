@@ -55,7 +55,7 @@ export function QuickCheckInCard({
     <section className="card" aria-label="Check-in rápido diario">
       <div className="card-header" style={{ marginBottom: '10px' }}>
         <div className="card-title-row">
-          <div className="icon-chip" style={{ background: '#FFE4E6', color: '#E11D48' }}>
+          <div className="icon-chip" style={{ background: '#F9E3E1', color: '#B83B3B' }}>
             <Activity size={18} />
           </div>
           <div>
@@ -64,7 +64,7 @@ export function QuickCheckInCard({
           </div>
         </div>
         {existingCheckIn && (
-          <span className="pill-metric" style={{ background: '#E3F5ED', color: '#084A31', borderColor: 'transparent' }}>
+          <span className="pill-metric" style={{ background: '#E9DCCB', color: '#3B2418', borderColor: 'transparent' }}>
             <Check size={13} /> Listo
           </span>
         )}

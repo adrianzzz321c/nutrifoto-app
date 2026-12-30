@@ -17,10 +17,10 @@ export function CalorieSummaryCard({ consumed, targets, onScanClick }: CalorieSu
   const offset = circumference - (pct / 100) * circumference;
 
   const macroRows = [
-    { label: 'Proteína', val: consumed.protein, target: targets.proteinG, color: '#0F7B52' },
-    { label: 'Carbos', val: consumed.carbs, target: targets.carbsG, color: '#D97706' },
-    { label: 'Grasas', val: consumed.fat, target: targets.fatG, color: '#7C3AED' },
-    { label: 'Fibra', val: consumed.fiber, target: targets.fiberG, color: '#0D9488' },
+    { label: 'Proteína', val: consumed.protein, target: targets.proteinG, color: '#3B2418' },
+    { label: 'Carbos', val: consumed.carbs, target: targets.carbsG, color: '#B86B1F' },
+    { label: 'Grasas', val: consumed.fat, target: targets.fatG, color: '#7D5379' },
+    { label: 'Fibra', val: consumed.fiber, target: targets.fiberG, color: '#4E7A5B' },
   ];
 
   return (
@@ -33,7 +33,7 @@ export function CalorieSummaryCard({ consumed, targets, onScanClick }: CalorieSu
               cy="59"
               r={radius}
               fill="none"
-              stroke="#EAF0EB"
+              stroke="#E6D9C6"
               strokeWidth="11"
             />
             <circle
@@ -41,7 +41,7 @@ export function CalorieSummaryCard({ consumed, targets, onScanClick }: CalorieSu
               cy="59"
               r={radius}
               fill="none"
-              stroke={isOver ? '#E11D48' : '#0F7B52'}
+              stroke={isOver ? '#B83B3B' : '#3B2418'}
               strokeWidth="11"
               strokeLinecap="round"
               strokeDasharray={circumference}

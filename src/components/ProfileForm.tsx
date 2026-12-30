@@ -197,10 +197,10 @@ export function ProfileForm({ initialProfile, submitLabel, onSubmit }: ProfileFo
       {/* Live Calculated Plan Preview */}
       <div className="live-preview-box" aria-live="polite">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#084A31', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#3B2418', display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
             <Flame size={14} /> Tu plan calculado
           </span>
-          <span className="mono" style={{ fontSize: '0.7rem', fontWeight: 700, color: '#4C6256', whiteSpace: 'nowrap' }}>
+          <span className="mono" style={{ fontSize: '0.7rem', fontWeight: 700, color: '#684B3B', whiteSpace: 'nowrap' }}>
             TMB {previewTargets.tmb} · TDEE {previewTargets.tdee}
           </span>
         </div>
@@ -215,14 +215,14 @@ export function ProfileForm({ initialProfile, submitLabel, onSubmit }: ProfileFo
             <span className="live-preview-lbl">Proteína</span>
           </div>
           <div className="live-preview-cell">
-            <span className="live-preview-val mono" style={{ color: '#0284C7' }}>
+            <span className="live-preview-val mono" style={{ color: '#257CA3' }}>
               {previewTargets.waterTargetMl} ml
             </span>
             <span className="live-preview-lbl">Agua / día</span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '0.72rem', fontWeight: 700, color: '#4C6256' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '0.72rem', fontWeight: 700, color: '#684B3B' }}>
           <span className="mono">Carbos: {previewTargets.carbsG}g</span>
           <span className="mono">Grasas: {previewTargets.fatG}g</span>
           <span className="mono">Fibra: {previewTargets.fiberG}g</span>
@@ -236,13 +236,13 @@ export function ProfileForm({ initialProfile, submitLabel, onSubmit }: ProfileFo
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '8px',
-          background: '#F0F9FF',
-          border: '1px solid #BAE6FD',
+          background: '#EBF3F6',
+          border: '1px solid #B8D7E3',
           borderRadius: '12px',
           padding: '9px 11px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.76rem', color: '#0369A1', fontWeight: 700 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.76rem', color: '#1B5E7D', fontWeight: 700 }}>
           <Droplets size={15} />
           <span>Meta de agua sugerida: <span className="mono">{previewTargets.recommendedWaterMl} ml</span></span>
         </div>
@@ -281,7 +281,7 @@ export function ProfileForm({ initialProfile, submitLabel, onSubmit }: ProfileFo
       )}
 
       {error && (
-        <p style={{ margin: 0, fontSize: '0.78rem', fontWeight: 700, color: '#E11D48' }}>
+        <p style={{ margin: 0, fontSize: '0.78rem', fontWeight: 700, color: '#B83B3B' }}>
           {error}
         </p>
       )}

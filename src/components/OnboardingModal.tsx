@@ -17,8 +17,8 @@ export function OnboardingModal({ initialProfile, onComplete }: OnboardingModalP
               width: '44px',
               height: '44px',
               borderRadius: '14px',
-              background: 'linear-gradient(135deg, #0F7B52, #17A36B)',
-              color: '#FFFFFF',
+              background: 'linear-gradient(135deg, #3B2418, #633D28)',
+              color: '#F2E8DA',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -31,7 +31,7 @@ export function OnboardingModal({ initialProfile, onComplete }: OnboardingModalP
             <h1 id="onboarding-title" style={{ margin: 0, fontSize: '1.22rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
               Bienvenido a NutriFoto
             </h1>
-            <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#4C6256' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#684B3B' }}>
               Configura tu plan en 20 segundos y despierta a Kinoa.
             </p>
           </div>

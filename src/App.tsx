@@ -553,7 +553,7 @@ export function App() {
                     className="progress-fill"
                     style={{
                       width: `${levelInfo.percent}%`,
-                      background: 'linear-gradient(90deg, #0F7B52, #D97706)',
+                      background: 'linear-gradient(90deg, #3B2418, #B86B1F)',
                     }}
                   />
                 </div>
@@ -606,7 +606,7 @@ export function App() {
                     Litros de agua, mejor plato, curva de peso y XP ganado.
                   </div>
                 </div>
-                <Sparkles size={24} color="#FDE047" style={{ flexShrink: 0 }} />
+                <Sparkles size={24} color="#E8C07D" style={{ flexShrink: 0 }} />
               </button>
 
               <p className="disclaimer-note">

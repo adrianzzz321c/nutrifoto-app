@@ -70,16 +70,16 @@ export function GamificationView({
         style={{
           borderRadius: '22px',
           padding: '16px',
-          background: 'linear-gradient(135deg, #0D4B34 0%, #0F7B52 60%, #15803D 100%)',
-          color: '#FFFFFF',
-          boxShadow: '0 10px 26px rgba(13, 75, 52, 0.24)',
+          background: 'linear-gradient(135deg, #2A180F 0%, #3B2418 58%, #633D28 100%)',
+          color: '#F2E8DA',
+          boxShadow: '0 10px 26px rgba(59, 36, 24, 0.28)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
           <div>
             <span style={{ fontSize: '0.74rem', fontWeight: 700, opacity: 0.85 }}>Racha actual</span>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '2px' }}>
-              <Flame size={24} color="#FDE047" />
+              <Flame size={24} color="#E8C07D" />
               <span className="mono" style={{ fontSize: '2rem', fontWeight: 800, lineHeight: 1 }}>
                 {streak.currentStreak}
               </span>
@@ -103,7 +103,7 @@ export function GamificationView({
               minWidth: '92px',
             }}
           >
-            <Shield size={20} color="#93C5FD" />
+            <Shield size={20} color="#A9D5E8" />
             <div className="mono" style={{ fontSize: '1.25rem', fontWeight: 800, lineHeight: 1.15 }}>
               {streak.shields}/{streak.maxShields}
             </div>
@@ -136,7 +136,7 @@ export function GamificationView({
       <section className="card">
         <div className="card-header" style={{ marginBottom: '8px' }}>
           <div className="card-title-row">
-            <div className="icon-chip" style={{ background: '#FEF3C7', color: '#D97706' }}>
+            <div className="icon-chip" style={{ background: '#F7E8D0', color: '#B86B1F' }}>
               <Award size={18} />
             </div>
             <div>
@@ -154,7 +154,7 @@ export function GamificationView({
         <div className="progress-track" style={{ height: '10px' }}>
           <div
             className="progress-fill"
-            style={{ width: `${levelInfo.percent}%`, background: 'linear-gradient(90deg, #0F7B52, #D97706)' }}
+            style={{ width: `${levelInfo.percent}%`, background: 'linear-gradient(90deg, #3B2418, #B86B1F)' }}
           />
         </div>
         <p style={{ margin: '6px 0 0', fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 600 }} className="mono">
@@ -175,14 +175,14 @@ export function GamificationView({
             Agua total, promedio kcal, mejor plato y curva de peso.
           </div>
         </div>
-        <Sparkles size={26} color="#FDE047" style={{ flexShrink: 0 }} />
+        <Sparkles size={26} color="#E8C07D" style={{ flexShrink: 0 }} />
       </button>
 
       {/* Medals Gallery */}
       <section className="card">
         <div className="card-header">
           <div className="card-title-row">
-            <div className="icon-chip" style={{ background: '#EDE9FE', color: '#7C3AED' }}>
+            <div className="icon-chip" style={{ background: '#E9DCCB', color: '#3B2418' }}>
               <Trophy size={18} />
             </div>
             <div>
@@ -206,8 +206,8 @@ export function GamificationView({
                 <div
                   className="badge-icon-circle"
                   style={{
-                    backgroundColor: isUnlocked ? `${badge.accent}1A` : '#E5EAE6',
-                    color: isUnlocked ? badge.accent : '#8A9C92',
+                    backgroundColor: isUnlocked ? `${badge.accent}1A` : '#E5DACB',
+                    color: isUnlocked ? badge.accent : '#9C8373',
                   }}
                 >
                   {renderBadgeIcon(badge.icon)}
@@ -221,7 +221,7 @@ export function GamificationView({
                     padding: '2px 7px',
                     borderRadius: '999px',
                     background: isUnlocked ? `${badge.accent}1C` : 'rgba(111,132,120,0.14)',
-                    color: isUnlocked ? badge.accent : '#6F8478',
+                    color: isUnlocked ? badge.accent : '#8C6F5E',
                   }}
                 >
                   {isUnlocked ? 'Desbloqueada' : 'Por lograr'}

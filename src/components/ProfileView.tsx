@@ -54,7 +54,7 @@ export function ProfileView({
       <section className="card">
         <div className="card-header">
           <div className="card-title-row">
-            <div className="icon-chip" style={{ background: '#E3F5ED', color: '#0F7B52' }}>
+            <div className="icon-chip" style={{ background: '#E9DCCB', color: '#3B2418' }}>
               <UserCheck size={18} />
             </div>
             <div>
@@ -81,7 +81,7 @@ export function ProfileView({
       {pinRequired && (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div className="card-title-row">
-            <div className="icon-chip" style={{ background: '#FEF3C7', color: '#D97706' }}>
+            <div className="icon-chip" style={{ background: '#F7E8D0', color: '#B86B1F' }}>
               <Lock size={18} />
             </div>
             <div>
@@ -109,7 +109,7 @@ export function ProfileView({
 
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div className="card-title-row">
-          <div className="icon-chip" style={{ background: '#E0F2FE', color: '#0284C7' }}>
+          <div className="icon-chip" style={{ background: '#E3F0F5', color: '#257CA3' }}>
             <Smartphone size={18} />
           </div>
           <div>
