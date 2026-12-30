@@ -4,7 +4,7 @@
   "outputDirectory": "dist/client",
   "functions": {
     "api/analyze-meal.ts": {
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "rewrites": [

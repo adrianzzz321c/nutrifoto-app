@@ -8,7 +8,7 @@ Aplicación móvil multiplataforma (**PWA instalable para iPhone iOS y Android**
    - Perfil editable: nombre, sexo, edad, peso (kg), estatura (cm), actividad física y objetivo (*perder grasa*, *mantener* o *ganar músculo*).
    - Cálculo exacto de **TMB (Mifflin-St Jeor)**, **TDEE**, calorías objetivo, proteínas, carbohidratos, grasas, fibra y meta diaria de agua (`~35 ml/kg`, editable).
 2. **Escáner Nutricional por Foto + Nota del Plato (0–100):**
-   - Backend Express + SDK oficial **`@google/genai`** (API *Interactions* con `gemini-helium` por defecto) y salida JSON estructurada. La clave `GEMINI_API_KEY` vive únicamente en `.env` del servidor.
+   - Backend Express + SDK oficial **`@google/genai`** (API *Interactions* con `gemini-3.5-flash-lite` y `thinking_level: "minimal"` por defecto, ~4 s por foto) y salida JSON estructurada. La clave `GEMINI_API_KEY` vive únicamente en `.env` del servidor.
    - Captura desde **cámara trasera**, **galería** o **foto de ejemplo**, con compresión automática en cliente (`Canvas`) y campo opcional de contexto (ej. *"pollo al horno sin piel con arroz, comida casera boliviana"*).
    - Devuelve ingredientes, gramos estimados, calorías, macros, confianza, **Nota del Plato (0–100)** adaptada a tu meta y **1 micro-consejo práctico de 1 línea**.
    - Edición en vivo antes de guardar: modifica gramos (recálculo proporcional instantáneo), agrega o elimina ingredientes y elige horario (*Desayuno, Almuerzo, Cena, Snack*).
@@ -58,7 +58,7 @@ npm start
 
 ## Publicar online (24/7 con HTTPS para cualquier red)
 
-- **Recomendado — Vercel (sin hibernación + respuesta rápida):** incluye [`vercel.json`](vercel.json), funciones Serverless en [`api/`](api) y `GEMINI_THINKING_LEVEL=low` para escaneos rápidos. Guía en [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
+- **Recomendado — Vercel (sin hibernación + respuesta rápida):** incluye [`vercel.json`](vercel.json), funciones Serverless en [`api/`](api) y `gemini-3.5-flash-lite` (`GEMINI_THINKING_LEVEL=minimal`) para escaneos en ~4 s. Guía en [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md).
 - **Alternativa — Render.com:** incluye [`render.yaml`](render.yaml), protección opcional por PIN (`APP_ACCESS_PIN`) y límite de peticiones. Guía en [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md).
 
 ## Instalar como app móvil (PWA)

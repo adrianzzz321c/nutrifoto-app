@@ -70,8 +70,12 @@ export async function analyzeMealViaApi(payload: {
     pinRequired?: boolean;
   };
   if (!resp.ok) {
+    const fallbackMsg =
+      resp.status === 504
+        ? 'El servidor tardó demasiado en responder (timeout 504). Intenta de nuevo.'
+        : `No se pudo analizar la fotografía del plato (HTTP ${resp.status}).`;
     throw new ApiError(
-      data.error || 'No se pudo analizar la fotografía del plato.',
+      data.error || fallbackMsg,
       resp.status,
       Boolean(data.pinRequired || resp.status === 401)
     );

@@ -17,15 +17,19 @@ const PLACEHOLDER_KEYS = new Set([
 ]);
 
 export function getGeminiModel(): string {
-  return (process.env.GEMINI_MODEL || 'gemini-helium').trim() || 'gemini-helium';
+  return (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
 }
 
-export function getThinkingLevel(): 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' {
-  const raw = (process.env.GEMINI_THINKING_LEVEL || 'low').trim().toLowerCase();
-  if (raw === 'minimal' || raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh') {
+export function getThinkingLevel(
+  model: string = getGeminiModel()
+): 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' {
+  const raw = (process.env.GEMINI_THINKING_LEVEL || '').trim().toLowerCase();
+  const supportsMinimal = /flash-lite|3\.6-flash|3-flash/i.test(model);
+  if (raw === 'minimal') return supportsMinimal ? 'minimal' : 'low';
+  if (raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh') {
     return raw;
   }
-  return 'low';
+  return supportsMinimal ? 'minimal' : 'low';
 }
 
 export function hasValidApiKey(): boolean {
@@ -126,7 +130,7 @@ export async function analyzeMealImage(
   const interaction = await ai.interactions.create({
     model,
     generation_config: {
-      thinking_level: getThinkingLevel(),
+      thinking_level: getThinkingLevel(model),
     },
     system_instruction:
       'Eres un nutricionista clínico y deportivo experto en cocina latinoamericana y boliviana. Responde exclusivamente con JSON válido siguiendo el esquema solicitado, en español claro y conciso. Asegúrate de que las calorías sean coherentes con los macros (aprox. 4*P + 4*C + 9*G).',
