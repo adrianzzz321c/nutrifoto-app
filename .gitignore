@@ -1,0 +1,29 @@
+# Secretos y entorno
+.env
+.env.local
+.env.*.local
+
+# Dependencias
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Builds y caché
+dist/
+build/
+.next/
+.vite/
+.cache/
+*.log
+
+# Plataformas móviles generadas por Capacitor
+android/
+ios/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

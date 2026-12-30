@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../server/app.js';
+
+describe('Express API — /api/health y /api/analyze-meal', () => {
+  const originalKey = process.env.GEMINI_API_KEY;
+  const originalPin = process.env.APP_ACCESS_PIN;
+  const fakeBase64 = 'data:image/jpeg;base64,' + 'A'.repeat(120);
+
+  beforeEach(() => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.APP_ACCESS_PIN;
+  });
+
+  afterEach(() => {
+    if (originalKey === undefined) {
+      delete process.env.GEMINI_API_KEY;
+    } else {
+      process.env.GEMINI_API_KEY = originalKey;
+    }
+    if (originalPin === undefined) {
+      delete process.env.APP_ACCESS_PIN;
+    } else {
+      process.env.APP_ACCESS_PIN = originalPin;
+    }
+  });
+
+  it('GET /api/health reporta modo demo y pinRequired false cuando faltan claves', async () => {
+    const app = createApp();
+    const res = await request(app).get('/api/health');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+    expect(res.body.mode).toBe('demo');
+    expect(res.body.pinRequired).toBe(false);
+    expect(typeof res.body.model).toBe('string');
+  });
+
+  it('POST /api/analyze-meal responde JSON estructurado en Modo Demo con Nota 0-100 y micro-consejo', async () => {
+    const app = createApp();
+    const res = await request(app).post('/api/analyze-meal').send({
+      imageBase64: fakeBase64,
+      mimeType: 'image/jpeg',
+      context: 'pollo al horno sin piel con arroz, comida casera boliviana',
+      goal: 'lose_fat',
+      targetKcal: 2100,
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.mode).toBe('demo');
+    expect(res.body.demoNotice).toContain('GEMINI_API_KEY');
+    expect(res.body.dishScore).toBeGreaterThanOrEqual(0);
+    expect(res.body.dishScore).toBeLessThanOrEqual(100);
+    expect(typeof res.body.microTip).toBe('string');
+    expect(res.body.microTip.length).toBeGreaterThan(10);
+    expect(Array.isArray(res.body.ingredients)).toBe(true);
+    expect(res.body.ingredients.length).toBeGreaterThanOrEqual(3);
+    expect(res.body.ingredients[0]).toHaveProperty('grams');
+    expect(res.body.ingredients[0]).toHaveProperty('confidence');
+  });
+
+  it('adapta la respuesta del Modo Demo según el contexto (ej. avena/desayuno)', async () => {
+    const app = createApp();
+    const res = await request(app).post('/api/analyze-meal').send({
+      imageBase64: fakeBase64,
+      mimeType: 'image/jpeg',
+      context: 'avena con yogur y platano',
+      goal: 'gain_muscle',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.dishName.toLowerCase()).toContain('avena');
+    expect(res.body.dishScore).toBeGreaterThanOrEqual(85);
+  });
+
+  it('devuelve 400 cuando falta la imagen o el formato no es válido', async () => {
+    const app = createApp();
+
+    const missing = await request(app).post('/api/analyze-meal').send({});
+    expect(missing.status).toBe(400);
+    expect(missing.body.error).toBeTruthy();
+
+    const badMime = await request(app).post('/api/analyze-meal').send({
+      imageBase64: 'A'.repeat(120),
+      mimeType: 'application/pdf',
+    });
+    expect(badMime.status).toBe(400);
+    expect(badMime.body.error).toContain('Formato');
+  });
+
+  it('protege /api/analyze-meal con PIN cuando APP_ACCESS_PIN está configurado', async () => {
+    process.env.APP_ACCESS_PIN = '2468';
+    const app = createApp();
+
+    const health = await request(app).get('/api/health');
+    expect(health.status).toBe(200);
+    expect(health.body.pinRequired).toBe(true);
+
+    const noPin = await request(app).post('/api/analyze-meal').send({
+      imageBase64: fakeBase64,
+      mimeType: 'image/jpeg',
+    });
+    expect(noPin.status).toBe(401);
+    expect(noPin.body.pinRequired).toBe(true);
+
+    const wrongPin = await request(app)
+      .post('/api/analyze-meal')
+      .set('x-app-pin', '9999')
+      .send({
+        imageBase64: fakeBase64,
+        mimeType: 'image/jpeg',
+      });
+    expect(wrongPin.status).toBe(401);
+
+    const validPin = await request(app)
+      .post('/api/analyze-meal')
+      .set('x-app-pin', '2468')
+      .send({
+        imageBase64: fakeBase64,
+        mimeType: 'image/jpeg',
+      });
+    expect(validPin.status).toBe(200);
+    expect(validPin.body.mode).toBe('demo');
+  });
+});
