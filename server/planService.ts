@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { hasValidApiKey } from './geminiAnalyzer.js';
+import { hasDegenerateRepetition, sanitizePlainText } from './textGuard.js';
 import type {
   MacroTotals,
   ParsedNutritionPlanResponse,
@@ -331,9 +332,10 @@ export async function parseNutritionPlanDocument(
     model,
     generation_config: {
       thinking_level: 'low',
+      max_output_tokens: 12000,
     },
     system_instruction:
-      'Eres un nutricionista clínico experto digitalizando planes alimenticios completos de Latinoamérica y Bolivia. Lee cada página, tabla y nota al pie con máxima fidelidad. Prohibido omitir opciones de menú, recetas, horarios, restricciones o medidas caseras/gramos. Calcula estimatedTotals coherentes (4*P + 4*C + 9*G ≈ kcal) y asigna correctamente las categorías de compra (protein, produce, grains, dairy_pantry). Responde exclusivamente en JSON válido.',
+      'Eres un nutricionista clínico experto digitalizando planes alimenticios completos de Latinoamérica y Bolivia. Lee cada página, tabla y nota al pie con máxima fidelidad. Prohibido omitir opciones de menú, recetas, horarios, restricciones o medidas caseras/gramos. Calcula estimatedTotals coherentes (4*P + 4*C + 9*G ≈ kcal) y asigna correctamente las categorías de compra (protein, produce, grains, dairy_pantry). Responde exclusivamente en JSON válido en texto plano, sin HTML y sin repetir palabras.',
     input: [{ type: 'text', text: prompt }, mediaPart],
     response_format: {
       type: 'text',
@@ -458,24 +460,21 @@ export async function parseNutritionPlanDocument(
       if (!secRaw || typeof secRaw !== 'object') return null;
       const sec = secRaw as Record<string, unknown>;
       const slot = normalizeSlot(sec.slot || sec.label, sIdx);
-      const label = typeof sec.label === 'string' && sec.label.trim() ? sec.label.trim() : 'Comida';
+      const label = sanitizePlainText(sec.label, 50, 'Comida');
       const rawOptions = Array.isArray(sec.options) ? sec.options : [];
       const options: PlanMealOption[] = rawOptions
         .map((optRaw, oIdx): PlanMealOption | null => {
           if (!optRaw || typeof optRaw !== 'object') return null;
           const opt = optRaw as Record<string, unknown>;
-          const title = typeof opt.title === 'string' && opt.title.trim() ? opt.title.trim() : `Opción ${oIdx + 1}`;
+          const title = sanitizePlainText(opt.title, 95, `Opción ${oIdx + 1}`);
           const rawIngs = Array.isArray(opt.ingredients) ? opt.ingredients : [];
           const ingredients: PlanIngredientItem[] = rawIngs
             .map((ingRaw): PlanIngredientItem | null => {
               if (!ingRaw || typeof ingRaw !== 'object') return null;
               const ing = ingRaw as Record<string, unknown>;
-              const name = typeof ing.name === 'string' ? ing.name.trim() : '';
+              const name = sanitizePlainText(ing.name, 75, '');
               if (!name) return null;
-              const quantity =
-                typeof ing.quantity === 'string' && ing.quantity.trim()
-                  ? ing.quantity.trim()
-                  : '1 porción';
+              const quantity = sanitizePlainText(ing.quantity, 60, '1 porción');
               const gVal = Number(ing.grams);
               return {
                 name,
@@ -486,29 +485,26 @@ export async function parseNutritionPlanDocument(
             })
             .filter((x): x is PlanIngredientItem => x !== null);
 
+          const cleanNotes = sanitizePlainText(opt.notes, 200, '');
           return {
             id: `opt-${sIdx + 1}-${oIdx + 1}`,
             title,
             ingredients,
             estimatedTotals: sanitizeTotals(opt.estimatedTotals),
-            notes: typeof opt.notes === 'string' && opt.notes.trim() ? opt.notes.trim() : undefined,
+            notes: cleanNotes || undefined,
           };
         })
         .filter((x): x is PlanMealOption => x !== null);
 
       if (options.length === 0) return null;
+      const cleanTime = sanitizePlainText(sec.suggestedTime, 45, '');
+      const cleanCommonNotes = sanitizePlainText(sec.commonNotes, 220, '');
       return {
         id: `sec-${sIdx + 1}`,
         slot,
         label,
-        suggestedTime:
-          typeof sec.suggestedTime === 'string' && sec.suggestedTime.trim()
-            ? sec.suggestedTime.trim()
-            : undefined,
-        commonNotes:
-          typeof sec.commonNotes === 'string' && sec.commonNotes.trim()
-            ? sec.commonNotes.trim()
-            : undefined,
+        suggestedTime: cleanTime || undefined,
+        commonNotes: cleanCommonNotes || undefined,
         options,
       };
     })
@@ -523,36 +519,49 @@ export async function parseNutritionPlanDocument(
     .map((rRaw, rIdx) => {
       if (!rRaw || typeof rRaw !== 'object') return null;
       const r = rRaw as Record<string, unknown>;
-      const title = typeof r.title === 'string' ? r.title.trim() : '';
+      const title = sanitizePlainText(r.title, 95, '');
       if (!title) return null;
       return {
         id: `rec-${rIdx + 1}`,
         title,
         ingredients: Array.isArray(r.ingredients)
-          ? r.ingredients.map((i) => String(i).trim()).filter(Boolean)
+          ? r.ingredients
+              .map((i) => sanitizePlainText(String(i), 120, ''))
+              .filter(Boolean)
           : [],
         steps: Array.isArray(r.steps)
-          ? r.steps.map((s) => String(s).trim()).filter(Boolean)
+          ? r.steps
+              .map((s) => sanitizePlainText(String(s), 260, ''))
+              .filter(Boolean)
           : [],
       };
     })
     .filter((x): x is PlanRecipe => x !== null);
 
+  const cleanPatient = sanitizePlainText(parsed.patientName, 80, '');
+  const cleanNutri = sanitizePlainText(parsed.nutritionistName, 80, '');
+  const cleanRegime = sanitizePlainText(parsed.regime, 60, '');
+  const cleanRange = sanitizePlainText(parsed.targetWeightRange, 40, '');
+
   return {
     mode: 'gemini',
     modelUsed: model,
-    patientName: typeof parsed.patientName === 'string' ? parsed.patientName.trim() || undefined : undefined,
-    nutritionistName:
-      typeof parsed.nutritionistName === 'string' ? parsed.nutritionistName.trim() || undefined : undefined,
-    regime: typeof parsed.regime === 'string' ? parsed.regime.trim() || undefined : undefined,
-    targetWeightRange:
-      typeof parsed.targetWeightRange === 'string' ? parsed.targetWeightRange.trim() || undefined : undefined,
+    patientName: cleanPatient || undefined,
+    nutritionistName: cleanNutri || undefined,
+    regime: cleanRegime || undefined,
+    targetWeightRange: cleanRange || undefined,
     targets,
     restrictions: Array.isArray(parsed.restrictions)
-      ? parsed.restrictions.map((s) => String(s).trim()).filter(Boolean).slice(0, 15)
+      ? parsed.restrictions
+          .map((s) => sanitizePlainText(String(s), 180, ''))
+          .filter(Boolean)
+          .slice(0, 15)
       : [],
     recommendations: Array.isArray(parsed.recommendations)
-      ? parsed.recommendations.map((s) => String(s).trim()).filter(Boolean).slice(0, 15)
+      ? parsed.recommendations
+          .map((s) => sanitizePlainText(String(s), 180, ''))
+          .filter(Boolean)
+          .slice(0, 15)
       : [],
     sections,
     recipes,
@@ -646,6 +655,110 @@ function buildDemoPlanBRecipes(request: PlanBRequest, modelUsed: string): PlanBR
   };
 }
 
+function hasDegeneratePlanBPayload(parsed: Record<string, unknown>): boolean {
+  if (!Array.isArray(parsed.recipes)) return false;
+  for (const rRaw of parsed.recipes) {
+    if (!rRaw || typeof rRaw !== 'object') continue;
+    const r = rRaw as Record<string, unknown>;
+    if (hasDegenerateRepetition(r.title, 110)) return true;
+    if (hasDegenerateRepetition(r.whyItFits, 200)) return true;
+    if (Array.isArray(r.steps)) {
+      for (const s of r.steps) {
+        if (hasDegenerateRepetition(s, 280)) return true;
+      }
+    }
+    if (Array.isArray(r.ingredients)) {
+      for (const ing of r.ingredients) {
+        if (ing && typeof ing === 'object') {
+          if (hasDegenerateRepetition((ing as Record<string, unknown>).name, 100)) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+async function callGeminiPlanB(
+  ai: GoogleGenAI,
+  model: string,
+  prompt: string
+): Promise<Record<string, unknown>> {
+  const interaction = await ai.interactions.create({
+    model,
+    generation_config: {
+      thinking_level: 'low',
+      max_output_tokens: 3072,
+    },
+    system_instruction:
+      'Eres un nutricionista práctico que ayuda a estudiantes y familias ocupadas en Bolivia a cumplir su dieta con recetas súper fáciles y rápidas. Responde exclusivamente en JSON válido en español plano, sin etiquetas HTML y sin repetir palabras.',
+    input: prompt,
+    response_format: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema: {
+        type: 'object',
+        properties: {
+          recipes: {
+            type: 'array',
+            maxItems: 3,
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string', description: 'Nombre corto de la receta (texto plano).' },
+                prepMinutes: { type: 'number' },
+                whyItFits: { type: 'string', description: 'Una sola línea breve (texto plano).' },
+                ingredients: {
+                  type: 'array',
+                  maxItems: 8,
+                  items: {
+                    type: 'object',
+                    properties: {
+                      name: { type: 'string', description: 'Nombre breve del ingrediente (texto plano).' },
+                      quantity: { type: 'string' },
+                      grams: { type: 'number' },
+                    },
+                    required: ['name', 'quantity'],
+                  },
+                },
+                steps: {
+                  type: 'array',
+                  maxItems: 6,
+                  items: { type: 'string' },
+                },
+                totals: {
+                  type: 'object',
+                  properties: {
+                    kcal: { type: 'number' },
+                    protein: { type: 'number' },
+                    carbs: { type: 'number' },
+                    fat: { type: 'number' },
+                    fiber: { type: 'number' },
+                  },
+                  required: ['kcal', 'protein', 'carbs', 'fat', 'fiber'],
+                },
+              },
+              required: ['title', 'prepMinutes', 'whyItFits', 'ingredients', 'steps', 'totals'],
+            },
+          },
+        },
+        required: ['recipes'],
+      },
+    },
+    store: false,
+  });
+
+  const text = interaction.output_text;
+  if (!text) {
+    throw new Error('Gemini no devolvió recetas alternativas.');
+  }
+
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    throw new Error('La respuesta de recetas no pudo interpretarse como JSON válido.');
+  }
+}
+
 export async function generatePlanBRecipes(request: PlanBRequest): Promise<PlanBResponse> {
   const model = getPlanBModel();
 
@@ -676,101 +789,50 @@ export async function generatePlanBRecipes(request: PlanBRequest): Promise<PlanB
     .filter(Boolean)
     .join(' ');
 
-  const interaction = await ai.interactions.create({
-    model,
-    generation_config: {
-      thinking_level: 'low',
-    },
-    system_instruction:
-      'Eres un nutricionista práctico que ayuda a estudiantes y familias ocupadas en Bolivia a cumplir su dieta con recetas súper fáciles y rápidas. Responde exclusivamente en JSON válido en español.',
-    input: prompt,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          recipes: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                title: { type: 'string' },
-                prepMinutes: { type: 'number' },
-                whyItFits: { type: 'string' },
-                ingredients: {
-                  type: 'array',
-                  items: {
-                    type: 'object',
-                    properties: {
-                      name: { type: 'string' },
-                      quantity: { type: 'string' },
-                      grams: { type: 'number' },
-                    },
-                    required: ['name', 'quantity'],
-                  },
-                },
-                steps: { type: 'array', items: { type: 'string' } },
-                totals: {
-                  type: 'object',
-                  properties: {
-                    kcal: { type: 'number' },
-                    protein: { type: 'number' },
-                    carbs: { type: 'number' },
-                    fat: { type: 'number' },
-                    fiber: { type: 'number' },
-                  },
-                  required: ['kcal', 'protein', 'carbs', 'fat', 'fiber'],
-                },
-              },
-              required: ['title', 'prepMinutes', 'whyItFits', 'ingredients', 'steps', 'totals'],
-            },
-          },
-        },
-        required: ['recipes'],
-      },
-    },
-    store: false,
-  });
+  let modelUsed = model;
+  let parsed = await callGeminiPlanB(ai, model, prompt);
 
-  const text = interaction.output_text;
-  if (!text) {
-    throw new Error('Gemini no devolvió recetas alternativas.');
-  }
-
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    throw new Error('La respuesta de recetas no pudo interpretarse como JSON válido.');
+  if (hasDegeneratePlanBPayload(parsed)) {
+    const retryModel = 'gemini-3.6-flash';
+    try {
+      const retried = await callGeminiPlanB(
+        ai,
+        retryModel,
+        `${prompt} RESPUESTA ANTERIOR INVÁLIDA POR REPETICIÓN: usa títulos e ingredientes muy cortos en texto plano sin HTML ni repeticiones.`
+      );
+      parsed = retried;
+      modelUsed = retryModel;
+    } catch {
+      // Keep sanitized initial payload if retry fails transiently
+    }
   }
 
   const rawList = Array.isArray(parsed.recipes) ? parsed.recipes : [];
   const recipes: PlanBRecipe[] = rawList
+    .slice(0, 3)
     .map((rRaw, idx): PlanBRecipe | null => {
       if (!rRaw || typeof rRaw !== 'object') return null;
       const r = rRaw as Record<string, unknown>;
-      const title = typeof r.title === 'string' && r.title.trim() ? r.title.trim() : '';
+      const title = sanitizePlainText(r.title, 85, '');
       if (!title) return null;
       return {
         id: `pb-${Date.now().toString(36)}-${idx + 1}`,
         title,
         prepMinutes: Math.round(clamp(Number(r.prepMinutes) || 10, 3, 25)),
-        whyItFits:
-          typeof r.whyItFits === 'string' && r.whyItFits.trim()
-            ? r.whyItFits.trim()
-            : 'Rápida y equilibrada con las metas de tu plan.',
+        whyItFits: sanitizePlainText(
+          r.whyItFits,
+          160,
+          'Rápida y equilibrada con las metas de tu plan.'
+        ),
         ingredients: Array.isArray(r.ingredients)
           ? r.ingredients
+              .slice(0, 8)
               .map((ingRaw): { name: string; quantity: string; grams?: number } | null => {
                 if (!ingRaw || typeof ingRaw !== 'object') return null;
                 const ing = ingRaw as Record<string, unknown>;
-                const name = typeof ing.name === 'string' ? ing.name.trim() : '';
+                const name = sanitizePlainText(ing.name, 75, '');
                 if (!name) return null;
-                const quantity =
-                  typeof ing.quantity === 'string' && ing.quantity.trim()
-                    ? ing.quantity.trim()
-                    : '1 porción';
+                const quantity = sanitizePlainText(ing.quantity, 55, '1 porción');
                 const gVal = Number(ing.grams);
                 return {
                   name,
@@ -781,7 +843,10 @@ export async function generatePlanBRecipes(request: PlanBRequest): Promise<PlanB
               .filter((x): x is { name: string; quantity: string; grams?: number } => x !== null)
           : [],
         steps: Array.isArray(r.steps)
-          ? r.steps.map((s) => String(s).trim()).filter(Boolean).slice(0, 6)
+          ? r.steps
+              .map((s) => sanitizePlainText(String(s), 220, ''))
+              .filter(Boolean)
+              .slice(0, 6)
           : [],
         totals: sanitizeTotals(r.totals),
       };
@@ -794,7 +859,7 @@ export async function generatePlanBRecipes(request: PlanBRequest): Promise<PlanB
 
   return {
     mode: 'gemini',
-    modelUsed: model,
+    modelUsed,
     recipes,
   };
 }
