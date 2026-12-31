@@ -162,16 +162,23 @@ describe('Express API — /api/health y /api/analyze-meal', () => {
     expect(validPin.body.mode).toBe('demo');
   });
 
-  it('selecciona gemini-3.5-flash-lite en fast y gemini-3.6-flash en detailed', async () => {
+  it('usa siempre gemini-3.6-flash (alta precisión) incluso si un cliente antiguo envía precision fast', async () => {
     const app = createApp();
 
-    const fastRes = await request(app).post('/api/analyze-meal').send({
+    const defaultRes = await request(app).post('/api/analyze-meal').send({
+      imageBase64: fakeBase64,
+      mimeType: 'image/jpeg',
+    });
+    expect(defaultRes.status).toBe(200);
+    expect(String(defaultRes.body.modelUsed)).toContain('gemini-3.6-flash');
+
+    const legacyFastRes = await request(app).post('/api/analyze-meal').send({
       imageBase64: fakeBase64,
       mimeType: 'image/jpeg',
       precision: 'fast',
     });
-    expect(fastRes.status).toBe(200);
-    expect(String(fastRes.body.modelUsed)).toContain('gemini-3.5-flash-lite');
+    expect(legacyFastRes.status).toBe(200);
+    expect(String(legacyFastRes.body.modelUsed)).toContain('gemini-3.6-flash');
 
     const detailedRes = await request(app).post('/api/analyze-meal').send({
       imageBase64: fakeBase64,
@@ -297,6 +304,7 @@ describe('Vercel Serverless Functions — api/health y api/analyze-meal', () => 
     );
     expect(parsedPlan.getStatus()).toBe(200);
     expect(parsedPlan.getBody().mode).toBe('demo');
+    expect(String(parsedPlan.getBody().modelUsed)).toContain('gemini-3.6-flash');
     expect((parsedPlan.getBody().targets as { kcal: number }).kcal).toBe(2000);
     expect(Array.isArray(parsedPlan.getBody().sections)).toBe(true);
 
@@ -332,6 +340,7 @@ describe('Vercel Serverless Functions — api/health y api/analyze-meal', () => 
     );
     expect(planBOk.getStatus()).toBe(200);
     expect(planBOk.getBody().mode).toBe('demo');
+    expect(String(planBOk.getBody().modelUsed)).toContain('gemini-3.5-flash-lite');
     expect(Array.isArray(planBOk.getBody().recipes)).toBe(true);
 
     process.env.APP_ACCESS_PIN = '1357';

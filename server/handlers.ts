@@ -176,7 +176,7 @@ export async function handleAnalyzeMealRequest(params: {
     typeof body.context === 'string' ? body.context.trim().slice(0, 300) : undefined;
   const planContext =
     typeof body.planContext === 'string' ? body.planContext.trim().slice(0, 500) : undefined;
-  const precision = body.precision === 'detailed' ? 'detailed' : 'fast';
+  const precision = 'detailed' as const;
 
   const result = await analyzeMealImage(
     {

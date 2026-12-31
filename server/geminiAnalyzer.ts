@@ -18,21 +18,14 @@ const PLACEHOLDER_KEYS = new Set([
 ]);
 
 export function getGeminiModel(): string {
-  return (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
+  return (process.env.GEMINI_DETAILED_MODEL || 'gemini-3.6-flash').trim() || 'gemini-3.6-flash';
 }
 
-export function resolveModelConfig(precision: AnalysisPrecision = 'fast'): {
+export function resolveModelConfig(_precision: AnalysisPrecision = 'detailed'): {
   model: string;
   thinkingLevel: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
 } {
-  if (precision === 'detailed') {
-    const model =
-      (process.env.GEMINI_DETAILED_MODEL || 'gemini-3.6-flash').trim() || 'gemini-3.6-flash';
-    return { model, thinkingLevel: 'low' };
-  }
-  const model =
-    (process.env.GEMINI_FAST_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
-  return { model, thinkingLevel: 'low' };
+  return { model: getGeminiModel(), thinkingLevel: 'low' };
 }
 
 export function hasValidApiKey(): boolean {

@@ -536,7 +536,7 @@ export function NutritionPlanView({
                   }}
                 >
                   <Loader2 size={17} className="spin" />
-                  Leyendo tu plan, horarios, macros y recetas con IA...
+                  Leyendo tu plan completo con Gemini en alta precisión (~30–45 s)...
                 </div>
               )}
 

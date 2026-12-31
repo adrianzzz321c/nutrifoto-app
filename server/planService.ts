@@ -34,8 +34,12 @@ const VALID_CATEGORIES = new Set<ShoppingCategory>([
   'dairy_pantry',
 ]);
 
-function getPlanModel(): string {
-  return (process.env.GEMINI_PLAN_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
+function getPlanParserModel(): string {
+  return (process.env.GEMINI_PLAN_MODEL || 'gemini-3.6-flash').trim() || 'gemini-3.6-flash';
+}
+
+function getPlanBModel(): string {
+  return (process.env.GEMINI_PLAN_B_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite';
 }
 
 function clamp(val: number, min: number, max: number): number {
@@ -293,7 +297,7 @@ export async function parseNutritionPlanDocument(
   normalizedMime: PlanDocumentMimeType,
   rawBase64: string
 ): Promise<ParsedNutritionPlanResponse> {
-  const model = getPlanModel();
+  const model = getPlanParserModel();
 
   if (!hasValidApiKey()) {
     return buildDemoPlan(model);
@@ -311,15 +315,16 @@ export async function parseNutritionPlanDocument(
         };
 
   const prompt = [
-    'Lee íntegramente este Plan Nutricional Personal y extrae TODA su estructura en JSON exacto en español.',
-    '1. Datos generales: patientName, nutritionistName, regime (ej. HIPERPROTEICO), targetWeightRange.',
-    '2. targets: calorías diarias (kcal), proteinG, carbsG, fatG, fiberG (si no figura explícito, estima 25–30g), y waterMl (liquidos totales en ml).',
-    '3. restrictions: lista breve y clara de alimentos/hábitos contraindicados o a evitar.',
-    '4. recommendations: lista breve de pautas generales (horarios, fruta diaria, agua, etc.).',
-    '5. sections: agrupa por tiempo de comida (slot debe ser uno de: breakfast, mid_morning, lunch, mid_afternoon, dinner) incluyendo suggestedTime, commonNotes (ej. bebida tibia o fruta diaria) y TODAS las opciones de menú.',
-    '   - Para cada opción estima estimatedTotals (kcal, protein, carbs, fat, fiber) de forma realista según las cantidades indicadas.',
-    '   - Para cada ingrediente indica name, quantity (medida casera + gramos si figura), grams (aproximado numérico) y category (uno de: protein, produce, grains, dairy_pantry).',
-    '6. recipes: extrae cualquier receta detallada que aparezca al final del documento con title, ingredients[] y steps[].',
+    'Lee ÍNTEGRAMENTE TODAS las páginas de este Plan Nutricional Personal (de principio a fin, sin omitir ninguna tabla, recuadro ni opción) y extrae TODA su estructura en JSON exacto en español.',
+    '1. Datos generales: patientName, nutritionistName, regime (ej. HIPERPROTEICO, HIPOENERGÉTICO, etc.), targetWeightRange.',
+    '2. targets: calorías diarias exactas (kcal), proteinG, carbsG, fatG, fiberG (si no figura explícito, estima 25–30g), y waterMl (líquidos totales diarios en ml; si viene en litros, multiplica por 1000).',
+    '3. restrictions: lista completa, breve y clara de TODOS los alimentos, preparaciones o hábitos contraindicados o a evitar.',
+    '4. recommendations: lista completa de pautas generales (horarios, porciones de fruta diaria, agua, cocción, sal/azúcar, etc.).',
+    '5. sections: agrupa por tiempo de comida (slot debe ser exactamente uno de: breakfast, mid_morning, lunch, mid_afternoon, dinner) incluyendo suggestedTime, commonNotes (ej. bebida tibia, infusión sin azúcar o fruta diaria fija) y TODAS las opciones de menú del documento (Ej. 1, Ej. 2, Ej. 3, Ej. 4, Ej. 5, etc. — no omitas ninguna opción ni resumas varias en una sola).',
+    '   - Para cada opción indica un title claro y fiel al PDF, y en notes cualquier indicación específica de preparación.',
+    '   - Para cada opción estima estimatedTotals (kcal, protein, carbs, fat, fiber) de forma realista y coherente con las cantidades indicadas (4*P + 4*C + 9*G ≈ kcal).',
+    '   - Para cada ingrediente indica name, quantity (medida casera + gramos/ml exactos si figuran en el documento), grams (numérico aproximado) y category (exactamente uno de: protein, produce, grains, dairy_pantry).',
+    '6. recipes: extrae TODAS las recetas detalladas que aparezcan en cualquier parte o al final del documento con title, ingredients[] (incluyendo cantidades exactas) y steps[] completos.',
   ].join('\n');
 
   const interaction = await ai.interactions.create({
@@ -328,7 +333,7 @@ export async function parseNutritionPlanDocument(
       thinking_level: 'low',
     },
     system_instruction:
-      'Eres un nutricionista clínico experto digitalizando planes alimenticios de Latinoamérica y Bolivia. No omitas opciones de menú ni cantidades. Calcula estimatedTotals coherentes (4*P + 4*C + 9*G ≈ kcal). Responde exclusivamente en JSON válido.',
+      'Eres un nutricionista clínico experto digitalizando planes alimenticios completos de Latinoamérica y Bolivia. Lee cada página, tabla y nota al pie con máxima fidelidad. Prohibido omitir opciones de menú, recetas, horarios, restricciones o medidas caseras/gramos. Calcula estimatedTotals coherentes (4*P + 4*C + 9*G ≈ kcal) y asigna correctamente las categorías de compra (protein, produce, grains, dairy_pantry). Responde exclusivamente en JSON válido.',
     input: [{ type: 'text', text: prompt }, mediaPart],
     response_format: {
       type: 'text',
@@ -642,7 +647,7 @@ function buildDemoPlanBRecipes(request: PlanBRequest, modelUsed: string): PlanBR
 }
 
 export async function generatePlanBRecipes(request: PlanBRequest): Promise<PlanBResponse> {
-  const model = getPlanModel();
+  const model = getPlanBModel();
 
   if (!hasValidApiKey()) {
     return buildDemoPlanBRecipes(request, model);
