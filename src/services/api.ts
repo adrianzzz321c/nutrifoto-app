@@ -2,7 +2,10 @@ import type {
   AnalysisPrecision,
   ApiAnalyzeMealResponse,
   ApiHealthResponse,
+  ApiParsePlanResponse,
+  ApiPlanBResponse,
   GoalType,
+  PlanMealSlot,
 } from '../types';
 
 const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '').replace(/\/$/, '');
@@ -41,6 +44,38 @@ export function setStoredAccessPin(pin: string): void {
   }
 }
 
+function buildHeaders(): Record<string, string> {
+  const storedPin = getStoredAccessPin();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (storedPin) {
+    headers['x-app-pin'] = storedPin;
+  }
+  return headers;
+}
+
+async function handleApiResponse<T>(resp: Response, defaultError: string): Promise<T> {
+  const data = (await resp.json().catch(() => ({}))) as T & {
+    error?: string;
+    pinRequired?: boolean;
+  };
+  if (!resp.ok) {
+    const fallbackMsg =
+      resp.status === 504
+        ? 'El servidor tardó demasiado en responder (timeout 504). Intenta de nuevo.'
+        : resp.status === 413
+          ? 'El archivo es demasiado pesado. Prueba con un PDF más liviano (<3 MB) o una foto.'
+          : `${defaultError} (HTTP ${resp.status}).`;
+    throw new ApiError(
+      data.error || fallbackMsg,
+      resp.status,
+      Boolean(data.pinRequired || resp.status === 401)
+    );
+  }
+  return data;
+}
+
 export async function fetchApiHealth(): Promise<ApiHealthResponse> {
   const resp = await fetch(`${API_BASE}/api/health`);
   if (!resp.ok) {
@@ -53,38 +88,57 @@ export async function analyzeMealViaApi(payload: {
   imageBase64: string;
   mimeType: string;
   context?: string;
+  planContext?: string;
   goal: GoalType;
   targetKcal: number;
   precision?: AnalysisPrecision;
 }): Promise<ApiAnalyzeMealResponse> {
-  const storedPin = getStoredAccessPin();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (storedPin) {
-    headers['x-app-pin'] = storedPin;
-  }
-
   const resp = await fetch(`${API_BASE}/api/analyze-meal`, {
     method: 'POST',
-    headers,
+    headers: buildHeaders(),
     body: JSON.stringify(payload),
   });
+  return handleApiResponse<ApiAnalyzeMealResponse>(
+    resp,
+    'No se pudo analizar la fotografía del plato'
+  );
+}
 
-  const data = (await resp.json().catch(() => ({}))) as ApiAnalyzeMealResponse & {
-    error?: string;
-    pinRequired?: boolean;
-  };
-  if (!resp.ok) {
-    const fallbackMsg =
-      resp.status === 504
-        ? 'El servidor tardó demasiado en responder (timeout 504). Intenta de nuevo.'
-        : `No se pudo analizar la fotografía del plato (HTTP ${resp.status}).`;
-    throw new ApiError(
-      data.error || fallbackMsg,
-      resp.status,
-      Boolean(data.pinRequired || resp.status === 401)
-    );
-  }
-  return data;
+export async function parseNutritionPlanViaApi(payload: {
+  fileBase64: string;
+  mimeType: string;
+  fileName?: string;
+}): Promise<ApiParsePlanResponse> {
+  const resp = await fetch(`${API_BASE}/api/parse-plan`, {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return handleApiResponse<ApiParsePlanResponse>(
+    resp,
+    'No se pudo leer el plan nutricional'
+  );
+}
+
+export async function fetchPlanBRecipesViaApi(payload: {
+  slot: PlanMealSlot;
+  slotLabel: string;
+  originalOptionTitle?: string;
+  targetMealKcal: number;
+  targetMealProteinG: number;
+  availableIngredients?: string;
+  restrictions?: string[];
+  goal?: GoalType;
+  remainingKcal?: number;
+  remainingProteinG?: number;
+}): Promise<ApiPlanBResponse> {
+  const resp = await fetch(`${API_BASE}/api/plan-b-recipes`, {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return handleApiResponse<ApiPlanBResponse>(
+    resp,
+    'No se pudieron generar recetas fáciles'
+  );
 }

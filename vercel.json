@@ -5,6 +5,12 @@
   "functions": {
     "api/analyze-meal.ts": {
       "maxDuration": 60
+    },
+    "api/parse-plan.ts": {
+      "maxDuration": 60
+    },
+    "api/plan-b-recipes.ts": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

@@ -1,28 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Camera,
+  ClipboardList,
   Flame,
   History,
   Home,
   Info,
   Shield,
   Sparkles,
-  Trophy,
   User,
 } from 'lucide-react';
 import { CalorieSummaryCard } from './components/CalorieSummaryCard';
 import { DailyMissionsCard } from './components/DailyMissionsCard';
 import { FoodScannerView } from './components/FoodScannerView';
-import { GamificationView } from './components/GamificationView';
 import { HistoryView } from './components/HistoryView';
 import { HydrationCard } from './components/HydrationCard';
+import { NutritionPlanView } from './components/NutritionPlanView';
 import { OnboardingModal } from './components/OnboardingModal';
 import { PetCompanion } from './components/PetCompanion';
 import { ProfileView } from './components/ProfileView';
 import { QuickCheckInCard } from './components/QuickCheckInCard';
 import { ToastStack } from './components/ToastStack';
 import { WeeklyWrappedModal } from './components/WeeklyWrappedModal';
-import { calculateDietTargets } from './domain/dietCalculator';
+import {
+  buildPlanContextSummary,
+  resolveEffectiveTargets,
+} from './domain/dietCalculator';
 import {
   calculateLevelInfo,
   evaluateUnlockedBadges,
@@ -32,6 +35,7 @@ import {
 } from './domain/gamification';
 import { computePetState } from './domain/petState';
 import { createLocalId } from './domain/portionMath';
+import { buildShoppingListFromPlan } from './domain/shoppingList';
 import {
   evaluateStreakOnAction,
   getDayWaterMl,
@@ -45,6 +49,8 @@ import type {
   AppState,
   DayRecord,
   MealRecord,
+  PersonalNutritionPlan,
+  ShoppingListItem,
   TabId,
   UserProfile,
 } from './types';
@@ -57,7 +63,7 @@ function applyGamificationEvaluation(
   extraXp: number
 ): { nextState: AppState; toasts: AppNotification[] } {
   const toasts: AppNotification[] = [];
-  const targets = calculateDietTargets(prevState.profile);
+  const targets = resolveEffectiveTargets(prevState.profile, prevState.nutritionPlan);
   const prevLevel = calculateLevelInfo(prevState.totalXp).level;
 
   const day: DayRecord = prevState.days[todayStr]
@@ -255,7 +261,14 @@ export function App() {
     };
   }, []);
 
-  const targets = useMemo(() => calculateDietTargets(state.profile), [state.profile]);
+  const targets = useMemo(
+    () => resolveEffectiveTargets(state.profile, state.nutritionPlan),
+    [state.profile, state.nutritionPlan]
+  );
+  const planContextSummary = useMemo(
+    () => buildPlanContextSummary(state.nutritionPlan),
+    [state.nutritionPlan]
+  );
   const todayRecord = state.days[todayStr] || createEmptyDay(todayStr);
   const todayMacros = useMemo(() => getDayMacros(todayRecord), [todayRecord]);
   const todayWaterMl = useMemo(() => getDayWaterMl(todayRecord), [todayRecord]);
@@ -498,6 +511,99 @@ export function App() {
     );
   };
 
+  const handleSaveNutritionPlan = (plan: PersonalNutritionPlan) => {
+    setState((prev) => ({
+      ...prev,
+      nutritionPlan: plan,
+      weeklySelectedOptionIds: [],
+      shoppingList: (prev.shoppingList || []).filter((i) => i.custom),
+    }));
+    pushToasts([
+      {
+        id: createLocalId('toast'),
+        kind: 'level',
+        title: 'Plan nutricional guardado',
+        subtitle: `${plan.targets.kcal} kcal · ${plan.targets.proteinG}g P · ${plan.targets.waterMl} ml`,
+        createdAt: Date.now(),
+      },
+    ]);
+  };
+
+  const handleToggleClinicalTargets = (useClinical: boolean) => {
+    setState((prev) => {
+      if (!prev.nutritionPlan) return prev;
+      return {
+        ...prev,
+        nutritionPlan: { ...prev.nutritionPlan, useClinicalTargets: useClinical },
+      };
+    });
+    pushToasts([
+      {
+        id: createLocalId('toast'),
+        kind: 'info',
+        title: useClinical ? 'Metas del nutricionista activas' : 'Metas automáticas activas',
+        subtitle: useClinical
+          ? 'Inicio, agua y escáner siguen tu plan.'
+          : 'Volviste a Mifflin-St Jeor.',
+        createdAt: Date.now(),
+      },
+    ]);
+  };
+
+  const handleDeleteNutritionPlan = () => {
+    setState((prev) => ({
+      ...prev,
+      nutritionPlan: null,
+      weeklySelectedOptionIds: [],
+      shoppingList: (prev.shoppingList || []).filter((i) => i.custom),
+    }));
+  };
+
+  const handleToggleWeeklyOption = (optionId: string) => {
+    setState((prev) => {
+      const current = prev.weeklySelectedOptionIds || [];
+      const exists = current.includes(optionId);
+      const nextIds = exists ? current.filter((id) => id !== optionId) : [...current, optionId];
+      const nextList = buildShoppingListFromPlan(prev.nutritionPlan, nextIds, prev.shoppingList || []);
+      return {
+        ...prev,
+        weeklySelectedOptionIds: nextIds,
+        shoppingList: nextList,
+      };
+    });
+  };
+
+  const handleSelectOnePerMealForWeek = () => {
+    setState((prev) => {
+      if (!prev.nutritionPlan) return prev;
+      const autoIds = prev.nutritionPlan.sections
+        .map((sec) => sec.options[0]?.id)
+        .filter((id): id is string => Boolean(id));
+      const nextList = buildShoppingListFromPlan(prev.nutritionPlan, autoIds, prev.shoppingList || []);
+      return {
+        ...prev,
+        weeklySelectedOptionIds: autoIds,
+        shoppingList: nextList,
+      };
+    });
+    pushToasts([
+      {
+        id: createLocalId('toast'),
+        kind: 'info',
+        title: 'Lista semanal armada',
+        subtitle: '1 opción por comida agregada a Compras.',
+        createdAt: Date.now(),
+      },
+    ]);
+  };
+
+  const handleUpdateShoppingList = (nextList: ShoppingListItem[]) => {
+    setState((prev) => ({
+      ...prev,
+      shoppingList: nextList,
+    }));
+  };
+
   const handleImportBackup = (restoredState: AppState) => {
     const normalized: AppState = {
       ...restoredState,
@@ -551,6 +657,17 @@ export function App() {
                   </span>
                 </div>
               </header>
+
+              {targets.source === 'plan' && state.nutritionPlan && (
+                <button
+                  type="button"
+                  className="pill-plan-active"
+                  onClick={() => setActiveTab('plan')}
+                >
+                  <ClipboardList size={13} />
+                  Plan activo: {state.nutritionPlan.regime || 'Nutricionista'} ({targets.targetKcal} kcal)
+                </button>
+              )}
 
               {apiMode === 'demo' && (
                 <div className="pill-demo">
@@ -635,6 +752,26 @@ export function App() {
             </>
           )}
 
+          {activeTab === 'plan' && (
+            <NutritionPlanView
+              todayStr={todayStr}
+              goal={state.profile.goal}
+              remainingKcal={Math.max(0, targets.targetKcal - todayMacros.kcal)}
+              remainingProteinG={Math.max(0, targets.proteinG - todayMacros.protein)}
+              pinRequired={pinRequired}
+              plan={state.nutritionPlan || null}
+              weeklySelectedOptionIds={state.weeklySelectedOptionIds || []}
+              shoppingList={state.shoppingList || []}
+              onSavePlan={handleSaveNutritionPlan}
+              onToggleClinicalTargets={handleToggleClinicalTargets}
+              onDeletePlan={handleDeleteNutritionPlan}
+              onToggleWeeklyOption={handleToggleWeeklyOption}
+              onSelectOnePerMealForWeek={handleSelectOnePerMealForWeek}
+              onUpdateShoppingList={handleUpdateShoppingList}
+              onLogMealFromPlan={handleSaveMeal}
+            />
+          )}
+
           {activeTab === 'history' && (
             <HistoryView
               selectedDate={historyDate}
@@ -653,16 +790,8 @@ export function App() {
               goal={state.profile.goal}
               targets={targets}
               pinRequired={pinRequired}
+              planContext={planContextSummary}
               onSaveMeal={handleSaveMeal}
-            />
-          )}
-
-          {activeTab === 'achievements' && (
-            <GamificationView
-              totalXp={state.totalXp}
-              streak={state.streak}
-              unlockedBadges={state.unlockedBadges}
-              onOpenWrapped={() => setShowWrapped(true)}
             />
           )}
 
@@ -673,6 +802,7 @@ export function App() {
               pinRequired={pinRequired}
               onSaveProfile={handleSaveProfile}
               onImportBackup={handleImportBackup}
+              onOpenWrapped={() => setShowWrapped(true)}
               onResetApp={handleResetApp}
             />
           )}
@@ -691,11 +821,11 @@ export function App() {
 
           <button
             type="button"
-            className={`nav-item ${activeTab === 'history' ? 'active' : ''}`}
-            onClick={() => setActiveTab('history')}
+            className={`nav-item ${activeTab === 'plan' ? 'active' : ''}`}
+            onClick={() => setActiveTab('plan')}
           >
-            <History size={20} />
-            Historial
+            <ClipboardList size={20} />
+            Mi Plan
           </button>
 
           <button
@@ -712,11 +842,11 @@ export function App() {
 
           <button
             type="button"
-            className={`nav-item ${activeTab === 'achievements' ? 'active' : ''}`}
-            onClick={() => setActiveTab('achievements')}
+            className={`nav-item ${activeTab === 'history' ? 'active' : ''}`}
+            onClick={() => setActiveTab('history')}
           >
-            <Trophy size={20} />
-            Logros
+            <History size={20} />
+            Historial
           </button>
 
           <button

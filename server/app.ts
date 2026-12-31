@@ -6,6 +6,8 @@ import {
   createRateLimiter,
   handleAnalyzeMealRequest,
   handleHealthRequest,
+  handleParsePlanRequest,
+  handlePlanBRequest,
 } from './handlers.js';
 
 export function createApp() {
@@ -37,6 +39,36 @@ export function createApp() {
     }
   });
 
+  app.post('/api/parse-plan', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+      const result = await handleParsePlanRequest({
+        body: req.body,
+        pinHeader: req.header('x-app-pin'),
+        clientIp,
+        isRateLimited,
+      });
+      res.status(result.status).json(result.body);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post('/api/plan-b-recipes', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+      const result = await handlePlanBRequest({
+        body: req.body,
+        pinHeader: req.header('x-app-pin'),
+        clientIp,
+        isRateLimited,
+      });
+      res.status(result.status).json(result.body);
+    } catch (error) {
+      next(error);
+    }
+  });
+
   // Serve built frontend when dist/client exists (production / single-server mode)
   const distClientDir = path.resolve(process.cwd(), 'dist', 'client');
   if (fs.existsSync(distClientDir)) {
@@ -51,7 +83,7 @@ export function createApp() {
     const message =
       err instanceof Error ? err.message : 'Error interno al procesar la solicitud.';
     if (message.includes('too large')) {
-      res.status(413).json({ error: 'La imagen enviada supera el tamaño permitido.' });
+      res.status(413).json({ error: 'El archivo enviado supera el tamaño permitido.' });
       return;
     }
     res.status(500).json({ error: message });

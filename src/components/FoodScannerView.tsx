@@ -43,6 +43,7 @@ interface FoodScannerViewProps {
   goal: GoalType;
   targets: DietTargets;
   pinRequired?: boolean;
+  planContext?: string;
   onSaveMeal: (meal: MealRecord) => void;
 }
 
@@ -68,6 +69,7 @@ export function FoodScannerView({
   goal,
   targets,
   pinRequired = false,
+  planContext,
   onSaveMeal,
 }: FoodScannerViewProps) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -178,6 +180,7 @@ export function FoodScannerView({
         imageBase64: compressed.dataUrl,
         mimeType: compressed.mimeType,
         context: (overrideContext ?? context).trim() || undefined,
+        planContext,
         goal,
         targetKcal: targets.targetKcal,
         precision,

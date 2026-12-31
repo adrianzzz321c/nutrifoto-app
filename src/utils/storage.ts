@@ -42,6 +42,9 @@ export function createInitialAppState(todayStr: string = getLocalDateString()): 
     streak: createInitialStreakState(todayStr),
     unlockedBadges: [],
     customGlassMl: 300,
+    nutritionPlan: null,
+    weeklySelectedOptionIds: [],
+    shoppingList: [],
   };
 }
 
@@ -73,6 +76,14 @@ export function loadAppState(): AppState {
         typeof parsed.customGlassMl === 'number' && parsed.customGlassMl >= 50
           ? Math.round(parsed.customGlassMl)
           : 300,
+      nutritionPlan:
+        parsed.nutritionPlan && typeof parsed.nutritionPlan === 'object'
+          ? parsed.nutritionPlan
+          : null,
+      weeklySelectedOptionIds: Array.isArray(parsed.weeklySelectedOptionIds)
+        ? parsed.weeklySelectedOptionIds.map(String)
+        : [],
+      shoppingList: Array.isArray(parsed.shoppingList) ? parsed.shoppingList : [],
     };
   } catch {
     return createInitialAppState(todayStr);
@@ -179,6 +190,14 @@ export function parseAppBackupJson(rawText: string): AppState {
       typeof candidate.customGlassMl === 'number' && candidate.customGlassMl >= 50
         ? Math.round(candidate.customGlassMl)
         : 300,
+    nutritionPlan:
+      candidate.nutritionPlan && typeof candidate.nutritionPlan === 'object'
+        ? candidate.nutritionPlan
+        : null,
+    weeklySelectedOptionIds: Array.isArray(candidate.weeklySelectedOptionIds)
+      ? candidate.weeklySelectedOptionIds.map(String)
+      : [],
+    shoppingList: Array.isArray(candidate.shoppingList) ? candidate.shoppingList : [],
     lastBackupAt: Date.now(),
   };
 }

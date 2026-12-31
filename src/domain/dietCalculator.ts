@@ -1,4 +1,11 @@
-import type { ActivityLevel, DietTargets, GoalType, UserProfile } from '../types';
+import type {
+  ActivityLevel,
+  DietTargets,
+  EffectiveTargets,
+  GoalType,
+  PersonalNutritionPlan,
+  UserProfile,
+} from '../types';
 
 export const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   sedentary: 1.2,
@@ -103,4 +110,45 @@ export function calculateDietTargets(profile: Pick<UserProfile, 'sex' | 'weightK
     recommendedWaterMl,
     waterTargetMl,
   };
+}
+
+export function resolveEffectiveTargets(
+  profile: Pick<
+    UserProfile,
+    'sex' | 'weightKg' | 'heightCm' | 'age' | 'activityLevel' | 'goal' | 'customWaterMl'
+  >,
+  nutritionPlan?: PersonalNutritionPlan | null
+): EffectiveTargets {
+  const base = calculateDietTargets(profile);
+  if (nutritionPlan && nutritionPlan.useClinicalTargets) {
+    return {
+      ...base,
+      targetKcal: Math.max(1000, Math.round(nutritionPlan.targets.kcal)),
+      proteinG: Math.max(30, Math.round(nutritionPlan.targets.proteinG)),
+      carbsG: Math.max(40, Math.round(nutritionPlan.targets.carbsG)),
+      fatG: Math.max(20, Math.round(nutritionPlan.targets.fatG)),
+      fiberG: Math.max(10, Math.round(nutritionPlan.targets.fiberG)),
+      waterTargetMl: Math.max(1000, Math.round(nutritionPlan.targets.waterMl)),
+      source: 'plan',
+    };
+  }
+  return {
+    ...base,
+    source: 'calculated',
+  };
+}
+
+export function buildPlanContextSummary(
+  nutritionPlan?: PersonalNutritionPlan | null
+): string | undefined {
+  if (!nutritionPlan) return undefined;
+  const parts: string[] = [];
+  if (nutritionPlan.regime) parts.push(`Régimen: ${nutritionPlan.regime}.`);
+  parts.push(
+    `Metas diarias: ${nutritionPlan.targets.kcal} kcal, ${nutritionPlan.targets.proteinG}g proteína, ${nutritionPlan.targets.carbsG}g carbos, ${nutritionPlan.targets.fatG}g grasas, ${nutritionPlan.targets.waterMl} ml líquidos.`
+  );
+  if (nutritionPlan.restrictions.length > 0) {
+    parts.push(`Evitar/restringir: ${nutritionPlan.restrictions.slice(0, 5).join(' | ')}`);
+  }
+  return parts.join(' ').slice(0, 480);
 }

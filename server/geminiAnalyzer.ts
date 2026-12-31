@@ -117,12 +117,16 @@ export async function analyzeMealImage(
   const contextLine = request.context?.trim()
     ? `Contexto o corrección del usuario (PRIORIDAD ABSOLUTA: si el usuario especifica qué alimento es, úsalo obligatoriamente y calcula los macros reales de ese alimento): "${request.context.trim()}".`
     : 'El usuario no proporcionó contexto adicional. Si la apariencia es ambigua, indica una confianza realista (0.50–0.70).';
+  const planLine = request.planContext?.trim()
+    ? `Plan nutricional personal activo del usuario (toma en cuenta sus metas y restricciones al asignar dishScore y microTip): ${request.planContext.trim()}`
+    : '';
 
   const userPrompt = [
     'Analiza nutricionalmente esta fotografía de comida.',
     'Antes de nombrar el plato, inspecciona cuidadosamente la textura superficial, el brillo/humedad, los poros u ojos, los bordes de corte y la presencia o ausencia de corteza horneada (por ejemplo, no confundas queso criollo/fresco/menonita —de superficie lisa/semihúmeda, pequeños ojos de cuajo, corte recto, rico en proteína y grasa y casi sin carbohidratos— con pan, queque o bizcocho —de miga esponjosa y corteza tostada—).',
     `Objetivo del usuario: ${normalizeGoalLabel(goal)}.`,
     targetLine,
+    planLine,
     contextLine,
     'Desglosa los ingredientes visibles (incluyendo aceites o salsas evidentes), estima gramos realistas y calcula kcal, proteína, carbohidratos, grasas y fibra por ingrediente.',
     'Asigna dishScore (entero 0 a 100) evaluando qué tan adecuado es este plato para el objetivo del usuario.',

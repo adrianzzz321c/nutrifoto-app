@@ -3,6 +3,8 @@ import request from 'supertest';
 import { createApp } from '../server/app.js';
 import healthHandler from '../api/health.js';
 import analyzeMealHandler from '../api/analyze-meal.js';
+import parsePlanHandler from '../api/parse-plan.js';
+import planBHandler from '../api/plan-b-recipes.js';
 
 function createMockVercelRes() {
   const headers: Record<string, string> = {};
@@ -273,5 +275,71 @@ describe('Vercel Serverless Functions — api/health y api/analyze-meal', () => 
     expect(withPin.getStatus()).toBe(200);
     expect(withPin.getBody().mode).toBe('demo');
     expect(String(withPin.getBody().modelUsed)).toContain('gemini-3.6-flash');
+  });
+
+  it('POST api/parse-plan y api/plan-b-recipes funcionan en modo demo y validan método/PIN', async () => {
+    const wrongMethod = createMockVercelRes();
+    await parsePlanHandler({ method: 'GET' }, wrongMethod.res);
+    expect(wrongMethod.getStatus()).toBe(405);
+
+    const parsedPlan = createMockVercelRes();
+    await parsePlanHandler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          fileBase64: 'data:application/pdf;base64,' + 'C'.repeat(120),
+          mimeType: 'application/pdf',
+          fileName: 'plan.pdf',
+        },
+      },
+      parsedPlan.res
+    );
+    expect(parsedPlan.getStatus()).toBe(200);
+    expect(parsedPlan.getBody().mode).toBe('demo');
+    expect((parsedPlan.getBody().targets as { kcal: number }).kcal).toBe(2000);
+    expect(Array.isArray(parsedPlan.getBody().sections)).toBe(true);
+
+    const badMime = createMockVercelRes();
+    await parsePlanHandler(
+      {
+        method: 'POST',
+        headers: {},
+        body: { fileBase64: 'C'.repeat(120), mimeType: 'text/plain' },
+      },
+      badMime.res
+    );
+    expect(badMime.getStatus()).toBe(400);
+
+    const planBWrong = createMockVercelRes();
+    await planBHandler({ method: 'GET' }, planBWrong.res);
+    expect(planBWrong.getStatus()).toBe(405);
+
+    const planBOk = createMockVercelRes();
+    await planBHandler(
+      {
+        method: 'POST',
+        headers: {},
+        body: {
+          slot: 'lunch',
+          slotLabel: 'Almuerzo',
+          targetMealKcal: 500,
+          targetMealProteinG: 35,
+          availableIngredients: 'atún, arroz, tomate',
+        },
+      },
+      planBOk.res
+    );
+    expect(planBOk.getStatus()).toBe(200);
+    expect(planBOk.getBody().mode).toBe('demo');
+    expect(Array.isArray(planBOk.getBody().recipes)).toBe(true);
+
+    process.env.APP_ACCESS_PIN = '1357';
+    const planBUnauthorized = createMockVercelRes();
+    await planBHandler(
+      { method: 'POST', headers: {}, body: { slotLabel: 'Cena' } },
+      planBUnauthorized.res
+    );
+    expect(planBUnauthorized.getStatus()).toBe(401);
   });
 });
